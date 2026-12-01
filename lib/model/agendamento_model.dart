@@ -1,7 +1,9 @@
 import 'barbeiro_model.dart';
 import 'servico_model.dart';
 
-// Representa uma reserva feita pelo cliente.
+// Um registro pode ser confirmado ou cancelado (protótipo local).
+enum StatusAgendamento { confirmado, cancelado }
+
 class AgendamentoModel {
   final String id;
   final BarbeiroModel barbeiro;
@@ -9,6 +11,7 @@ class AgendamentoModel {
   final DateTime inicio;
   final DateTime fim;
   final double precoTotal;
+  final StatusAgendamento status;
 
   AgendamentoModel({
     required this.id,
@@ -17,7 +20,23 @@ class AgendamentoModel {
     required this.inicio,
     required this.fim,
     required this.precoTotal,
+    this.status = StatusAgendamento.confirmado,
   }) : servicos = List<ServicoModel>.unmodifiable(servicos);
 
   int get duracaoMinutos => fim.difference(inicio).inMinutes;
+
+  bool get estaCancelado => status == StatusAgendamento.cancelado;
+
+  // Cria outro objeto preservando os dados da reserva original.
+  AgendamentoModel comStatus(StatusAgendamento novoStatus) {
+    return AgendamentoModel(
+      id: id,
+      barbeiro: barbeiro,
+      servicos: servicos,
+      inicio: inicio,
+      fim: fim,
+      precoTotal: precoTotal,
+      status: novoStatus,
+    );
+  }
 }

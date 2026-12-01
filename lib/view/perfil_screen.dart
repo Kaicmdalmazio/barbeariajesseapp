@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'editar_perfil_screen.dart';
+import 'meus_agendamentos_screen.dart';
 
 class PerfilScreen extends StatefulWidget {
   const PerfilScreen({super.key});
@@ -21,6 +22,16 @@ class _PerfilScreenState extends State<PerfilScreen> {
   String _telefone = '(27) 99999-9999';
 
   // Abre a edição e aguarda os dados atualizados.
+  // O mesmo histórico pode ser aberto pela Home ou pelo Perfil.
+  void _abrirMeusAgendamentos() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const MeusAgendamentosScreen(),
+      ),
+    );
+  }
+
   Future<void> _abrirEdicao() async {
 
     final resultado =
@@ -265,12 +276,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
               _opcao(
                 Icons.calendar_month_outlined,
                 'Meus Agendamentos',
-                    () {
-                  _avisar(
-                    context,
-                    'Meus Agendamentos será implementado.',
-                  );
-                },
+                _abrirMeusAgendamentos,
               ),
 
               _opcao(
@@ -314,6 +320,8 @@ class _PerfilScreenState extends State<PerfilScreen> {
         onDestinationSelected: (index) {
           if (index == 0) {
             Navigator.pop(context);
+          } else if (index == 2) {
+            _abrirMeusAgendamentos();
           } else if (index != 3) {
             _avisar(
               context,

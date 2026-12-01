@@ -11,6 +11,21 @@ class AgendaService {
     return List<AgendamentoModel>.unmodifiable(_reservas);
   }
 
+  // Cancela SOMENTE uma reserva futura e confirmada.
+  // A reserva fica registrada no histórico, mas libera o horário.
+  static bool cancelar(String id) {
+    final indice = _reservas.indexWhere((reserva) => reserva.id == id);
+    if (indice < 0) return false;
+
+    final reserva = _reservas[indice];
+    if (reserva.estaCancelado || !reserva.inicio.isAfter(DateTime.now())) {
+      return false;
+    }
+
+    _reservas[indice] = reserva.comStatus(StatusAgendamento.cancelado);
+    return true;
+  }
+
   // Horários de EXEMPLO, ainda não confirmados com a barbearia:
   // segunda a sexta 09:00-18:00; sábado 09:00-14:00; domingo fechado.
   static DateTime? _fechamento(DateTime dia) {
@@ -31,7 +46,8 @@ class AgendaService {
     required DateTime fim,
   }) {
     return _reservas.any((reserva) {
-      return reserva.barbeiro.id == barbeiroId &&
+      return !reserva.estaCancelado &&
+          reserva.barbeiro.id == barbeiroId &&
           inicio.isBefore(reserva.fim) &&
           fim.isAfter(reserva.inicio);
     });

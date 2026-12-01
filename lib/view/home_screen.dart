@@ -5,6 +5,7 @@ import 'perfil_screen.dart';
 import 'localizacao_screen.dart';
 import 'barbeiros_screen.dart';
 import 'agendamento_screen.dart';
+import 'meus_agendamentos_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -59,6 +60,16 @@ class HomeScreen extends StatelessWidget {
       context,
       MaterialPageRoute(
         builder: (context) => const BarbeirosScreen(),
+      ),
+    );
+  }
+
+  // Abre a tela das reservas feitas nesta execução do app.
+  void _abrirMeusAgendamentos(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const MeusAgendamentosScreen(),
       ),
     );
   }
@@ -342,6 +353,7 @@ class HomeScreen extends StatelessWidget {
                     context,
                     Icons.calendar_today,
                     'Reservas',
+                    aoClicar: () => _abrirMeusAgendamentos(context),
                   ),
                 ],
               ),
@@ -436,7 +448,7 @@ class HomeScreen extends StatelessWidget {
           } else if (index == 3) {
             _abrirPerfil(context);
           } else if (index == 2) {
-            _avisar(context, 'Reservas');
+            _abrirMeusAgendamentos(context);
           }
         },
         destinations: const [
