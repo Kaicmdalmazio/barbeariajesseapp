@@ -18,7 +18,7 @@ Atualizado em 09/12/2026. Projeto Flutter existente, branch `feat/continuacao-ba
 
 1. **Revisão e estabilização: concluída nesta sessão.** Corrigido o teste padrão que referia `MyApp`, conferida navegação, removidas cópias fixas de nomes/preços na Home, ajustado o texto de confirmação da reserva e adicionados testes de seleção e agenda.
 2. **Meus Agendamentos: parcialmente concluída.** Exibição, histórico, preço/duração, cancelamento e nova reserva funcionam com a mesma fonte de dados. Falta filtrar por cliente autenticado e confirmar explicitamente a conclusão de um atendimento.
-3. **Autenticação e persistência centralizada: em desenvolvimento.** Código Flutter e migração SQL preparados. Sem projeto Supabase, o app continua no modo local. Fluxo remoto e regras SQL ainda não foram validados em um banco real.
+3. **Autenticação e persistência centralizada: em desenvolvimento.** Em 09/12/2026, o proprietário escolheu Firebase e informou que ainda não criou o projeto. O código Supabase preparado antes dessa decisão será substituído; ele não representa a integração final. Sem configuração externa, o app continua no modo local.
 4. **Painel e acesso do administrador: pendente.** Não criar acesso administrativo apenas visual; depende da autorização da etapa 3.
 5. **Gerenciamento de barbeiros: pendente.**
 6. **Gerenciamento de serviços: pendente.**
@@ -27,7 +27,9 @@ Atualizado em 09/12/2026. Projeto Flutter existente, branch `feat/continuacao-ba
 9. **Revisão da interface: pendente.**
 10. **Testes e finalização: em andamento.** Há testes básicos, ainda sem cobertura de autenticação, persistência, autorização e interface administrativa.
 
-## Decisão técnica proposta para a etapa 3
+## Decisão técnica atual para a etapa 3
+
+Usar Firebase Authentication, Cloud Firestore, Security Rules e uma operação de reserva atômica no backend. O plano está em `FIREBASE_SETUP.md`. A implantação de Cloud Functions exige plano Blaze, portanto custo e alertas de orçamento precisam ser avaliados antes de ativar o serviço. A antiga proposta Supabase abaixo fica como histórico técnico, não como próximo passo.
 
 Usar **Supabase Auth + PostgreSQL** com `supabase_flutter`. Auth identifica cliente/administrador; políticas RLS permitem ao cliente acessar apenas seus dados; uma restrição de exclusão de intervalos no PostgreSQL impede duas reservas ativas sobrepostas para o mesmo barbeiro, inclusive entre dispositivos. O aplicativo não deve decidir sozinho se um horário ainda está livre.
 
@@ -71,4 +73,4 @@ As mudanças de marca, avaliação, armazenamento local e abertura rápida do ap
 
 ## Problemas e próxima tarefa exata
 
-Criar o projeto Supabase, executar a migração, cadastrar serviços/barbeiros reais (ou seed somente para teste), configurar e-mail e passar URL/chave publicável ao app. Depois validar com duas contas em dois dispositivos: cadastro, login, perfil, reservas simultâneas do mesmo barbeiro, cancelamento, visibilidade por cliente e avaliação. Corrigir qualquer resultado divergente antes de declarar a etapa 3 concluída.
+Definir o `applicationId` Android definitivo (o atual é `com.example.barbeshop`), criar o projeto Firebase, registrar o Android, habilitar Authentication por e-mail e Cloud Firestore, e executar `flutterfire configure`. Em seguida, substituir os serviços Supabase por Firebase Auth, Firestore e operações seguras de reserva; remover a dependência, migração e instruções Supabase após a substituição. Validar com duas contas em dois dispositivos: cadastro, login, perfil, reservas simultâneas do mesmo barbeiro, cancelamento, visibilidade por cliente e avaliação. Corrigir divergências antes de declarar a etapa 3 concluída.
