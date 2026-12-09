@@ -53,6 +53,7 @@ As mudanças de marca, avaliação, armazenamento local e abertura rápida do ap
 - Antes da correção: `flutter analyze` apontou `MyApp` inexistente em `test/widget_test.dart`.
 - Depois da correção: `flutter test` — 3 testes passaram; `flutter analyze` — nenhum problema.
 - Na etapa 3: modo local com Supabase não configurado — 4 testes passaram, análise estática sem erros, APK de depuração compilado e login visto no emulador. O fluxo remoto e a SQL ainda dependem de um projeto Supabase para validação.
+- Em 09/12/2026, a execução do Android Studio mostrava o splash do Flutter por vários minutos com `--start-paused`. O processo Android e o serviço Dart estavam ativos, sem erro fatal nos registros. Ao abrir o app sem a pausa, a tela de login Jessé Barbearia apareceu. `flutter run --no-pub -d emulator-5554` compilou, instalou e exibiu o login no mesmo emulador. A falha observada é da sessão de execução/depuração pausada, não da compilação do aplicativo.
 
 ## Arquivos da etapa 3
 
