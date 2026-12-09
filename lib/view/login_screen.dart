@@ -1,5 +1,7 @@
 
 import 'package:flutter/material.dart';
+import '../service/auth_service.dart';
+import '../service/catalogo_service.dart';
 import 'cadastro_screen.dart';
 import 'home_screen.dart';
 
@@ -20,18 +22,74 @@ class _LoginScreenState extends State<LoginScreen> {
   final _senhaController = TextEditingController();
 
   bool _mostrarSenha = false;
+  bool _entrando = false;
 
 
 
   // Método executado ao pressionar Entrar.
-  void _entrar() {
-    if (_formKey.currentState!.validate()) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => const HomeScreen(),
-        ),
-      );
+  Future<void> _entrar() async {
+    if (!_formKey.currentState!.validate()) return;
+    if (AuthService.configurado) {
+      setState(() => _entrando = true);
+      try {
+        await AuthService.entrar(
+          _emailController.text.trim(),
+          _senhaController.text,
+        );
+      } catch (_) {
+        if (mounted) {
+          setState(() => _entrando = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('E-mail ou senha inválidos.')),
+          );
+        }
+        return;
+      }
+      try {
+        await CatalogoService.carregar();
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Conta acessada, mas não foi possível carregar o catálogo.'),
+          ));
+        }
+        return;
+      } finally {
+        if (mounted) setState(() => _entrando = false);
+      }
+    }
+    if (!mounted) return;
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (context) => const HomeScreen()),
+    );
+  }
+
+  Future<void> _recuperarSenha() async {
+    if (!AuthService.configurado) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Recuperação disponível após configurar o Supabase.'),
+      ));
+      return;
+    }
+    final email = _emailController.text.trim();
+    if (email.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Informe seu e-mail para recuperar a senha.'),
+      ));
+      return;
+    }
+    try {
+      await AuthService.recuperarSenha(email);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Se o e-mail estiver cadastrado, você receberá as instruções.'),
+      ));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Não foi possível solicitar a recuperação agora.'),
+      ));
     }
   }
 
@@ -81,6 +139,14 @@ class _LoginScreenState extends State<LoginScreen> {
                     'Seu estilo começa aqui.',
                     textAlign: TextAlign.center,
                   ),
+                  if (!AuthService.configurado) ...[
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Modo demonstração: o acesso ainda não valida uma conta.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white70, fontSize: 12),
+                    ),
+                  ],
 
                   const SizedBox(height: 40),
 
@@ -172,15 +238,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   Align(
                     alignment: Alignment.centerRight,
                     child: TextButton(
-                      onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Recuperação de senha será implementada.',
-                            ),
-                          ),
-                        );
-                      },
+                      onPressed: _recuperarSenha,
                       child: const Text('Esqueceu a senha?'),
                     ),
                   ),
@@ -189,7 +247,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                   // BOTÃO ENTRAR
                   ElevatedButton(
-                    onPressed: _entrar,
+                    onPressed: _entrando ? null : _entrar,
 
 
 
@@ -214,13 +272,18 @@ class _LoginScreenState extends State<LoginScreen> {
 
 
                       TextButton(
-                        onPressed: () {
-                          Navigator.push(
-                            context,
+                        onPressed: () async {
+                          final confirmar = await Navigator.push<bool>(
+                            this.context,
                             MaterialPageRoute(
                               builder: (context) => const CadastroScreen(),
                             ),
                           );
+                          if (mounted && confirmar == true) {
+                            ScaffoldMessenger.of(this.context).showSnackBar(const SnackBar(
+                              content: Text('Confira seu e-mail para confirmar o cadastro.'),
+                            ));
+                          }
                         },
                         child: const Text('Cadastre-se'),
                       ),

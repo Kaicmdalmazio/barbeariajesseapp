@@ -1,7 +1,21 @@
 import '../model/barbeiro_model.dart';
 
 class BarbeiroController {
+  static List<BarbeiroModel>? _remotos;
+
+  static void usarCatalogoRemoto(List<BarbeiroModel> barbeiros) {
+    _remotos = List.unmodifiable(barbeiros);
+  }
+
+  static BarbeiroModel? obterPorId(String id) {
+    for (final barbeiro in _remotos ?? listarBarbeiros()) {
+      if (barbeiro.id == id) return barbeiro;
+    }
+    return null;
+  }
+
   static List<BarbeiroModel> listarBarbeiros() {
+    if (_remotos != null) return _remotos!.where((item) => item.ativo).toList();
     return [
       const BarbeiroModel(
         id: 'carlos',

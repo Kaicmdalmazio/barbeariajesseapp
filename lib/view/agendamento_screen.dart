@@ -8,6 +8,8 @@ import '../model/agendamento_model.dart';
 import '../model/barbeiro_model.dart';
 import '../model/servico_model.dart';
 import '../service/agenda_service.dart';
+import '../service/agenda_remota_service.dart';
+import '../service/auth_service.dart';
 
 class AgendamentoScreen extends StatefulWidget {
   const AgendamentoScreen({super.key});
@@ -31,6 +33,10 @@ class _AgendamentoScreenState extends State<AgendamentoScreen> {
   DateTime? _dataSelecionada;
   DateTime? _horarioSelecionado;
   AgendamentoModel? _reservaConfirmada;
+  List<DateTime> _horarios = [];
+  bool _carregandoHorarios = false;
+  bool _confirmando = false;
+  String? _erroHorarios;
 
   String _dataFormatada(DateTime data) {
     String dois(int valor) => valor.toString().padLeft(2, '0');
@@ -58,6 +64,7 @@ class _AgendamentoScreenState extends State<AgendamentoScreen> {
       _barbeiroSelecionado = null;
       _dataSelecionada = null;
       _horarioSelecionado = null;
+      _horarios = [];
     });
   }
 
@@ -67,6 +74,7 @@ class _AgendamentoScreenState extends State<AgendamentoScreen> {
       if (_barbeiroSelecionado?.id != barbeiro.id) {
         _dataSelecionada = null;
         _horarioSelecionado = null;
+        _horarios = [];
       }
       _barbeiroSelecionado = barbeiro;
     });
@@ -101,6 +109,38 @@ class _AgendamentoScreenState extends State<AgendamentoScreen> {
       _dataSelecionada = escolhida;
       _horarioSelecionado = null;
     });
+    await _atualizarHorarios();
+  }
+
+  Future<void> _atualizarHorarios() async {
+    final data = _dataSelecionada;
+    final barbeiro = _barbeiroSelecionado;
+    if (data == null || barbeiro == null) return;
+    setState(() {
+      _carregandoHorarios = true;
+      _erroHorarios = null;
+      _horarios = [];
+    });
+    try {
+      final horarios = AuthService.configurado
+          ? await AgendaRemotaService.horariosDisponiveis(
+              data: data,
+              barbeiroId: barbeiro.id,
+              duracaoMinutos: _selecao.duracaoTotal,
+            )
+          : AgendaService.horariosDisponiveis(
+              data: data,
+              barbeiroId: barbeiro.id,
+              duracaoMinutos: _selecao.duracaoTotal,
+            );
+      if (mounted && _dataSelecionada == data) {
+        setState(() => _horarios = horarios);
+      }
+    } catch (_) {
+      if (mounted) setState(() => _erroHorarios = 'Não foi possível consultar os horários.');
+    } finally {
+      if (mounted) setState(() => _carregandoHorarios = false);
+    }
   }
 
   void _continuar() {
@@ -121,20 +161,38 @@ class _AgendamentoScreenState extends State<AgendamentoScreen> {
     }
   }
 
-  void _confirmar() {
+  Future<void> _confirmar() async {
     final barbeiro = _barbeiroSelecionado;
     final horario = _horarioSelecionado;
     if (barbeiro == null || horario == null) return;
 
-    final reserva = AgendaService.confirmar(
-      barbeiro: barbeiro,
-      servicos: _selecao.selecionados,
-      inicio: horario,
-    );
+    setState(() => _confirmando = true);
+    AgendamentoModel? reserva;
+    try {
+      reserva = AuthService.configurado
+          ? await AgendaRemotaService.confirmar(
+              barbeiro: barbeiro,
+              servicos: _selecao.selecionados,
+              inicio: horario,
+            )
+          : AgendaService.confirmar(
+              barbeiro: barbeiro,
+              servicos: _selecao.selecionados,
+              inicio: horario,
+            );
+    } catch (_) {
+      if (mounted) _avisar('Não foi possível confirmar. Atualize os horários e tente novamente.');
+      await _atualizarHorarios();
+      return;
+    } finally {
+      if (mounted) setState(() => _confirmando = false);
+    }
+    if (!mounted) return;
 
     if (reserva == null) {
       setState(() => _horarioSelecionado = null);
       _avisar('Esse horário não está mais disponível. Selecione outro.');
+      await _atualizarHorarios();
       return;
     }
 
@@ -224,7 +282,9 @@ class _AgendamentoScreenState extends State<AgendamentoScreen> {
         ),
         title: Text(barbeiro.nome),
         subtitle: Text(
-          '${barbeiro.especialidade}\nAvaliação: ${AvaliacaoService.media(barbeiro.id)?.toStringAsFixed(1) ?? 'Sem avaliações'}',
+          AuthService.configurado
+              ? '${barbeiro.especialidade}\nAvaliações na tela Barbeiros'
+              : '${barbeiro.especialidade}\nAvaliação: ${AvaliacaoService.media(barbeiro.id)?.toStringAsFixed(1) ?? 'Sem avaliações'}',
         ),
         isThreeLine: true,
         trailing: Icon(
@@ -262,13 +322,7 @@ class _AgendamentoScreenState extends State<AgendamentoScreen> {
 
   Widget _etapaDataHorario() {
     final barbeiro = _barbeiroSelecionado!;
-    final horarios = _dataSelecionada == null
-        ? <DateTime>[]
-        : AgendaService.horariosDisponiveis(
-            data: _dataSelecionada!,
-            barbeiroId: barbeiro.id,
-            duracaoMinutos: _selecao.duracaoTotal,
-          );
+    final horarios = _horarios;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -308,7 +362,14 @@ class _AgendamentoScreenState extends State<AgendamentoScreen> {
             style: TextStyle(color: Colors.grey),
           ),
           const SizedBox(height: 14),
-          if (horarios.isEmpty)
+          if (_carregandoHorarios)
+            const Center(child: CircularProgressIndicator())
+          else if (_erroHorarios != null)
+            TextButton(
+              onPressed: _atualizarHorarios,
+              child: Text('$_erroHorarios TENTAR NOVAMENTE'),
+            )
+          else if (horarios.isEmpty)
             const Card(
               color: _cartao,
               child: Padding(
@@ -380,10 +441,12 @@ class _AgendamentoScreenState extends State<AgendamentoScreen> {
           style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
-        const Text(
-          'Esta reserva de demonstração fica salva neste aparelho.',
+        Text(
+          AuthService.configurado
+              ? 'Esta reserva está vinculada à sua conta.'
+              : 'Esta reserva de demonstração fica salva neste aparelho.',
           textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.white70),
+          style: const TextStyle(color: Colors.white70),
         ),
         const SizedBox(height: 24),
         Card(
@@ -547,9 +610,9 @@ class _AgendamentoScreenState extends State<AgendamentoScreen> {
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton.icon(
-                        onPressed: (_etapa == 0 && _selecao.quantidade > 0) ||
+                        onPressed: !_confirmando && ((_etapa == 0 && _selecao.quantidade > 0) ||
                                 (_etapa == 1 && _barbeiroSelecionado != null) ||
-                                (_etapa == 2 && _horarioSelecionado != null)
+                                (_etapa == 2 && _horarioSelecionado != null))
                             ? _continuar
                             : null,
                         icon: Icon(

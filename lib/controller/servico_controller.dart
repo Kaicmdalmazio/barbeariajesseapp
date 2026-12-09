@@ -1,8 +1,22 @@
 import '../model/servico_model.dart';
 
 class ServicoController {
+  static List<ServicoModel>? _remotos;
+
+  static void usarCatalogoRemoto(List<ServicoModel> servicos) {
+    _remotos = List.unmodifiable(servicos);
+  }
+
+  static ServicoModel? obterPorId(String id) {
+    for (final servico in _remotos ?? listarServicos()) {
+      if (servico.id == id) return servico;
+    }
+    return null;
+  }
+
   // Os mesmos dados serão usados pelo catálogo e pelo agendamento.
   static List<ServicoModel> listarServicos() {
+    if (_remotos != null) return _remotos!.where((item) => item.ativo).toList();
     return [
       const ServicoModel(
         id: 'corte',

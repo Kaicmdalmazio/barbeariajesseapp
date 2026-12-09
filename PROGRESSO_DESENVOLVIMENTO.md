@@ -18,7 +18,7 @@ Atualizado em 09/12/2026. Projeto Flutter existente, branch `feat/continuacao-ba
 
 1. **Revisão e estabilização: concluída nesta sessão.** Corrigido o teste padrão que referia `MyApp`, conferida navegação, removidas cópias fixas de nomes/preços na Home, ajustado o texto de confirmação da reserva e adicionados testes de seleção e agenda.
 2. **Meus Agendamentos: parcialmente concluída.** Exibição, histórico, preço/duração, cancelamento e nova reserva funcionam com a mesma fonte de dados. Falta filtrar por cliente autenticado e confirmar explicitamente a conclusão de um atendimento.
-3. **Autenticação e persistência centralizada: pendente.** O armazenamento local atual serve ao protótipo, mas não garante disponibilidade compartilhada entre clientes.
+3. **Autenticação e persistência centralizada: em desenvolvimento.** Código Flutter e migração SQL preparados. Sem projeto Supabase, o app continua no modo local. Fluxo remoto e regras SQL ainda não foram validados em um banco real.
 4. **Painel e acesso do administrador: pendente.** Não criar acesso administrativo apenas visual; depende da autorização da etapa 3.
 5. **Gerenciamento de barbeiros: pendente.**
 6. **Gerenciamento de serviços: pendente.**
@@ -31,7 +31,7 @@ Atualizado em 09/12/2026. Projeto Flutter existente, branch `feat/continuacao-ba
 
 Usar **Supabase Auth + PostgreSQL** com `supabase_flutter`. Auth identifica cliente/administrador; políticas RLS permitem ao cliente acessar apenas seus dados; uma restrição de exclusão de intervalos no PostgreSQL impede duas reservas ativas sobrepostas para o mesmo barbeiro, inclusive entre dispositivos. O aplicativo não deve decidir sozinho se um horário ainda está livre.
 
-Antes de integrar: criar um projeto Supabase; disponibilizar a URL e a chave **publishable** do projeto; configurar autenticação por e-mail, redirecionamento de recuperação de senha, esquema de tabelas, RLS e rotina atômica de reserva; definir quais contas terão perfil administrativo. Senhas e chaves administrativas não entram no aplicativo. Ainda não há projeto ou credenciais fornecidos, portanto nenhuma integração remota foi adicionada. A migração das reservas locais para contas reais precisará de regra específica para evitar atribuir dados de demonstração ao cliente errado.
+Foi preparada uma migração SQL com perfis, catálogo, agendamentos, avaliações, RLS e funções de reserva/cancelamento. O código Flutter usa Supabase apenas quando `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY` são passados por `--dart-define`. Ainda não há projeto ou credenciais, portanto a integração remota não foi executada. A migração das reservas locais para contas reais precisará de regra específica para evitar atribuir dados de demonstração ao cliente errado. Veja `SUPABASE_SETUP.md`.
 
 Referências: [Supabase Flutter](https://supabase.com/docs/guides/getting-started/quickstarts/flutter), [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security), [restrições de exclusão PostgreSQL](https://www.postgresql.org/docs/current/sql-createtable.html).
 
@@ -50,7 +50,25 @@ As mudanças de marca, avaliação, armazenamento local e abertura rápida do ap
 
 - Antes da correção: `flutter analyze` apontou `MyApp` inexistente em `test/widget_test.dart`.
 - Depois da correção: `flutter test` — 3 testes passaram; `flutter analyze` — nenhum problema.
+- Na etapa 3: modo local com Supabase não configurado — 4 testes passaram, análise estática sem erros, APK de depuração compilado e login visto no emulador. O fluxo remoto e a SQL ainda dependem de um projeto Supabase para validação.
+
+## Arquivos da etapa 3
+
+- `lib/core/supabase_config.dart`: lê URL e chave publicável de `--dart-define`.
+- `lib/service/auth_service.dart`, `lib/service/catalogo_service.dart`, `lib/service/agenda_remota_service.dart` e `lib/service/avaliacao_remota_service.dart`: autenticam, carregam catálogo e chamam funções SQL da agenda/avaliações.
+- `lib/main.dart` e telas de Login, Cadastro, Perfil, Edição de Perfil, Home, Agendamento, Meus Agendamentos e Barbeiros: preservam modo local e usam Supabase quando configurado.
+- Models e Controllers de barbeiros e serviços: recebem catálogo remoto e mantêm registros inativos acessíveis ao histórico.
+- `supabase/migrations/202612090001_auth_agenda.sql`: esquema e regras de banco ainda sem execução.
+- `supabase/seed_demo.sql`: dados fictícios opcionais para testar.
+- `SUPABASE_SETUP.md`: configuração necessária e limites.
+- `test/catalogo_test.dart`: verifica que itens inativos não aparecem na seleção e continuam acessíveis ao histórico.
+
+## Problemas da etapa 3
+
+- O usuário informou que ainda não criou um projeto Supabase. Não é possível validar autenticação, RLS ou concorrência de reservas entre dispositivos sem ele.
+- `flutter pub get` atualiza as dependências, mas termina com aviso de links simbólicos no Windows. O APK Android compilou com `--no-pub` após atualizar o registro dos plugins. Para usar `flutter pub get` e executar pelo Android Studio sem esse aviso, habilitar o Modo de Desenvolvedor do Windows.
+- Recuperação de senha ainda precisa de redirecionamento e tela de nova senha. Painel administrador e expedientes individuais continuam pendentes.
 
 ## Problemas e próxima tarefa exata
 
-O app ainda não possui autenticação real nem backend. A primeira tarefa da etapa 3 é preparar o esquema PostgreSQL de usuários, perfis e reservas, com RLS e prevenção de sobreposição, e integrar Auth ao login/cadastro quando houver um projeto Supabase configurado. Em seguida, associar cada reserva ao ID do cliente, trocar a fonte local pela fonte central e filtrar Meus Agendamentos pelo usuário autenticado.
+Criar o projeto Supabase, executar a migração, cadastrar serviços/barbeiros reais (ou seed somente para teste), configurar e-mail e passar URL/chave publicável ao app. Depois validar com duas contas em dois dispositivos: cadastro, login, perfil, reservas simultâneas do mesmo barbeiro, cancelamento, visibilidade por cliente e avaliação. Corrigir qualquer resultado divergente antes de declarar a etapa 3 concluída.

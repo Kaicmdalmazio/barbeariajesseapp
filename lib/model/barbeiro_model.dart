@@ -7,6 +7,7 @@ class BarbeiroModel {
   final String telefone;
   final double avaliacao;
   final Set<String> idsServicos;
+  final bool ativo;
 
   const BarbeiroModel({
     required this.id,
@@ -15,6 +16,7 @@ class BarbeiroModel {
     required this.telefone,
     required this.avaliacao,
     required this.idsServicos,
+    this.ativo = true,
   });
 
   bool realizaTodos(List<ServicoModel> servicos) {

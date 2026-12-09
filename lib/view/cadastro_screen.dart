@@ -1,5 +1,8 @@
 
 import 'package:flutter/material.dart';
+import '../service/auth_service.dart';
+import '../service/catalogo_service.dart';
+import 'home_screen.dart';
 
 class CadastroScreen extends StatefulWidget {
   const CadastroScreen({super.key});
@@ -20,6 +23,7 @@ class _CadastroScreenState extends State<CadastroScreen> {
 
   bool _mostrarSenha = false;
   bool _mostrarConfirmacao = false;
+  bool _cadastrando = false;
 
   static const _dourado = Color(0xFFD9AB62);
 
@@ -43,15 +47,42 @@ class _CadastroScreenState extends State<CadastroScreen> {
   }
 
   // Valida os dados antes de simular o cadastro.
-  void _cadastrar() {
-    if (_formKey.currentState!.validate()) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Formulário válido! Cadastro ainda não conectado ao banco.',
-          ),
-        ),
+  Future<void> _cadastrar() async {
+    if (!_formKey.currentState!.validate()) return;
+    if (!AuthService.configurado) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Cadastro disponível após configurar o Supabase.'),
+      ));
+      return;
+    }
+    setState(() => _cadastrando = true);
+    try {
+      final entrou = await AuthService.cadastrar(
+        nome: _nomeController.text.trim(),
+        telefone: _telefoneController.text.trim(),
+        email: _emailController.text.trim(),
+        senha: _senhaController.text,
       );
+      if (!mounted) return;
+      if (entrou) {
+        await CatalogoService.carregar();
+        if (!mounted) return;
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (context) => const HomeScreen()),
+          (_) => false,
+        );
+      } else {
+        Navigator.pop(context, true);
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Não foi possível criar a conta. Verifique os dados.'),
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => _cadastrando = false);
     }
   }
 
@@ -251,7 +282,7 @@ class _CadastroScreenState extends State<CadastroScreen> {
 
                 // BOTÃO CADASTRAR
                 ElevatedButton(
-                  onPressed: _cadastrar,
+                  onPressed: _cadastrando ? null : _cadastrar,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: _dourado,
                     foregroundColor: const Color(0xFF171717),

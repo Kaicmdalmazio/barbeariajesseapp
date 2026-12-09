@@ -7,12 +7,14 @@ class EditarPerfilScreen extends StatefulWidget {
   final String nome;
   final String email;
   final String telefone;
+  final bool emailEditavel;
 
   const EditarPerfilScreen({
     super.key,
     required this.nome,
     required this.email,
     required this.telefone,
+    this.emailEditavel = true,
   });
 
   @override
@@ -188,6 +190,7 @@ class _EditarPerfilScreenState
 
                 TextFormField(
                   controller: _emailController,
+                  enabled: widget.emailEditavel,
                   keyboardType: TextInputType.emailAddress,
                   decoration: _decoracao(
                     'Digite seu e-mail',

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../controller/barbeiro_controller.dart';
 import '../model/barbeiro_model.dart';
 import '../service/avaliacao_service.dart';
+import '../service/avaliacao_remota_service.dart';
+import '../service/auth_service.dart';
 
 class BarbeirosScreen extends StatefulWidget {
   const BarbeirosScreen({super.key});
@@ -15,6 +17,25 @@ class _BarbeirosScreenState extends State<BarbeirosScreen> {
   static const Color dourado = Color(0xFFD9AB62);
   static const Color fundo = Color(0xFF171717);
   static const Color cartao = Color(0xFF292929);
+  final Map<String, double?> _mediasRemotas = {};
+
+  @override
+  void initState() {
+    super.initState();
+    if (AuthService.configurado) _carregarMedias();
+  }
+
+  Future<void> _carregarMedias() async {
+    try {
+      for (final barbeiro in BarbeiroController.listarBarbeiros()) {
+        _mediasRemotas[barbeiro.id] =
+            await AvaliacaoRemotaService.media(barbeiro.id);
+      }
+      if (mounted) setState(() {});
+    } catch (_) {
+      if (mounted) _avisar(context, 'Não foi possível carregar as avaliações.');
+    }
+  }
 
   void _avisar(BuildContext context, String mensagem) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -34,8 +55,17 @@ class _BarbeirosScreenState extends State<BarbeirosScreen> {
   }
 
   Future<void> _avaliarBarbeiro(BarbeiroModel barbeiro) async {
-    final reserva = AvaliacaoService.reservaPendente(barbeiro.id);
-    if (reserva == null) {
+    String? reservaId;
+    try {
+      reservaId = AuthService.configurado
+          ? await AvaliacaoRemotaService.reservaPendente(barbeiro.id)
+          : AvaliacaoService.reservaPendente(barbeiro.id)?.id;
+    } catch (_) {
+      if (mounted) _avisar(context, 'Não foi possível consultar seus atendimentos.');
+      return;
+    }
+    if (!mounted) return;
+    if (reservaId == null) {
       _avisar(context, 'Você poderá avaliar ${barbeiro.nome} após um atendimento concluído.');
       return;
     }
@@ -87,7 +117,19 @@ class _BarbeirosScreenState extends State<BarbeirosScreen> {
     );
 
     if (!mounted || nota == null) return;
-    final salva = await AvaliacaoService.registrar(reserva, nota);
+    bool salva;
+    try {
+      if (AuthService.configurado) {
+        salva = await AvaliacaoRemotaService.registrar(reservaId, nota);
+      } else {
+        final reserva = AvaliacaoService.reservaPendente(barbeiro.id);
+        salva = reserva != null && await AvaliacaoService.registrar(reserva, nota);
+      }
+    } catch (_) {
+      salva = false;
+    }
+    if (!mounted) return;
+    if (salva && AuthService.configurado) await _carregarMedias();
     if (!mounted) return;
     setState(() {});
     _avisar(context, salva
@@ -99,6 +141,9 @@ class _BarbeirosScreenState extends State<BarbeirosScreen> {
     BuildContext context,
     BarbeiroModel barbeiro,
   ) {
+    final media = AuthService.configurado
+        ? _mediasRemotas[barbeiro.id]
+        : AvaliacaoService.media(barbeiro.id);
     return Card(
       color: cartao,
       margin: const EdgeInsets.only(bottom: 16),
@@ -163,7 +208,7 @@ class _BarbeirosScreenState extends State<BarbeirosScreen> {
                           const SizedBox(width: 4),
 
                           Text(
-                            AvaliacaoService.media(barbeiro.id)?.toStringAsFixed(1)
+                            media?.toStringAsFixed(1)
                                 ?? 'Sem avaliações',
                             style: const TextStyle(
                               color: dourado,

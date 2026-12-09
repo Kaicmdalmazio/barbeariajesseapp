@@ -409,23 +409,21 @@ class HomeScreen extends StatelessWidget {
 
               const SizedBox(height: 14),
 
-              Row(
-                children: [
-                  _cardServico(
-                    servicosDestaque[0].nome,
-                    servicosDestaque[0].precoFormatado,
-                    Icons.content_cut,
-                  ),
-
-                  const SizedBox(width: 12),
-
-                  _cardServico(
-                    servicosDestaque[1].nome,
-                    servicosDestaque[1].precoFormatado,
-                    Icons.face,
-                  ),
-                ],
-              ),
+              if (servicosDestaque.isEmpty)
+                const Text('Nenhum serviço disponível no momento.')
+              else
+                Row(
+                  children: [
+                    for (var i = 0; i < servicosDestaque.length; i++) ...[
+                      if (i > 0) const SizedBox(width: 12),
+                      _cardServico(
+                        servicosDestaque[i].nome,
+                        servicosDestaque[i].precoFormatado,
+                        i == 0 ? Icons.content_cut : Icons.face,
+                      ),
+                    ],
+                  ],
+                ),
 
               const SizedBox(height: 28),
 
@@ -442,6 +440,8 @@ class HomeScreen extends StatelessWidget {
 
               for (final barbeiro in barbeiros)
                 _cardBarbeiro(context, barbeiro.nome),
+              if (barbeiros.isEmpty)
+                const Text('Nenhum barbeiro disponível no momento.'),
             ],
           ),
         ),

@@ -1,6 +1,9 @@
 
 import 'package:flutter/material.dart';
 import 'view/login_screen.dart';
+import 'view/home_screen.dart';
+import 'service/auth_service.dart';
+import 'service/catalogo_service.dart';
 import 'service/agenda_service.dart';
 import 'service/avaliacao_service.dart';
 
@@ -20,6 +23,13 @@ class _BarbeariaAppState extends State<BarbeariaApp> {
   late final Future<void> _carregamento = _carregarDados();
 
   Future<void> _carregarDados() async {
+    if (AuthService.configurado) {
+      await AuthService.inicializar().timeout(const Duration(seconds: 10));
+      if (AuthService.autenticado) {
+        await CatalogoService.carregar().timeout(const Duration(seconds: 10));
+      }
+      return;
+    }
     try {
       await Future.wait([
         AgendaService.inicializar(),
@@ -46,7 +56,20 @@ class _BarbeariaAppState extends State<BarbeariaApp> {
       home: FutureBuilder<void>(
         future: _carregamento,
         builder: (context, estado) {
+          if (estado.hasError) {
+            return const Scaffold(
+              body: Center(
+                child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Text('Não foi possível conectar. Confira a configuração do Supabase.'),
+                ),
+              ),
+            );
+          }
           if (estado.connectionState == ConnectionState.done) {
+            if (AuthService.configurado && AuthService.autenticado) {
+              return const HomeScreen();
+            }
             return const LoginScreen();
           }
           return const Scaffold(

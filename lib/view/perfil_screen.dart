@@ -1,6 +1,8 @@
 
 import 'package:flutter/material.dart';
+import '../service/auth_service.dart';
 import 'editar_perfil_screen.dart';
+import 'login_screen.dart';
 import 'meus_agendamentos_screen.dart';
 import 'servicos_screen.dart';
 
@@ -21,6 +23,30 @@ class _PerfilScreenState extends State<PerfilScreen> {
   String _nome = 'João Silva';
   String _email = 'joao@email.com';
   String _telefone = '(27) 99999-9999';
+
+  @override
+  void initState() {
+    super.initState();
+    if (AuthService.configurado) {
+      _nome = '';
+      _email = AuthService.usuario?.email ?? '';
+      _telefone = '';
+      _carregarPerfil();
+    }
+  }
+
+  Future<void> _carregarPerfil() async {
+    try {
+      final perfil = await AuthService.perfil();
+      if (!mounted || perfil == null) return;
+      setState(() {
+        _nome = perfil['nome'] as String? ?? '';
+        _telefone = perfil['telefone'] as String? ?? '';
+      });
+    } catch (_) {
+      // O e-mail da sessão continua disponível se o perfil não carregar.
+    }
+  }
 
   // Abre a edição e aguarda os dados atualizados.
   // O mesmo histórico pode ser aberto pela Home ou pelo Perfil.
@@ -43,6 +69,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
           nome: _nome,
           email: _email,
           telefone: _telefone,
+          emailEditavel: !AuthService.configurado,
         ),
       ),
     );
@@ -50,6 +77,18 @@ class _PerfilScreenState extends State<PerfilScreen> {
     // Verifica se a tela continua ativa e se houve salvamento.
     if (!mounted || resultado == null) {
       return;
+    }
+
+    if (AuthService.configurado) {
+      try {
+        await AuthService.atualizarPerfil(
+          nome: resultado['nome'] ?? _nome,
+          telefone: resultado['telefone'] ?? _telefone,
+        );
+      } catch (_) {
+        if (mounted) _avisar(context, 'Não foi possível salvar o perfil.');
+        return;
+      }
     }
 
     // Atualiza os dados exibidos no Perfil.
@@ -143,8 +182,17 @@ class _PerfilScreenState extends State<PerfilScreen> {
     );
 
     if (confirmou == true && mounted) {
-      Navigator.of(context).popUntil(
-            (route) => route.isFirst,
+      try {
+        await AuthService.sair();
+      } catch (_) {
+        if (mounted) _avisar(context, 'Não foi possível sair da conta.');
+        return;
+      }
+      if (!mounted) return;
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (context) => const LoginScreen()),
+        (_) => false,
       );
     }
   }

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../model/agendamento_model.dart';
 import '../service/agenda_service.dart';
+import '../service/agenda_remota_service.dart';
+import '../service/auth_service.dart';
 import 'agendamento_screen.dart';
 
 // Tela do protótipo: a autenticação ainda não identifica o cliente.
@@ -21,6 +23,32 @@ class _MeusAgendamentosScreenState extends State<MeusAgendamentosScreen> {
 
   // false = próximas reservas; true = histórico (passadas ou canceladas).
   bool _mostrarHistorico = false;
+  List<AgendamentoModel> _reservas = [];
+  bool _carregando = true;
+  String? _erro;
+
+  @override
+  void initState() {
+    super.initState();
+    _carregarReservas();
+  }
+
+  Future<void> _carregarReservas() async {
+    setState(() {
+      _carregando = true;
+      _erro = null;
+    });
+    try {
+      final reservas = AuthService.configurado
+          ? await AgendaRemotaService.minhasReservas()
+          : AgendaService.listarReservas();
+      if (mounted) setState(() => _reservas = reservas);
+    } catch (_) {
+      if (mounted) setState(() => _erro = 'Não foi possível carregar as reservas.');
+    } finally {
+      if (mounted) setState(() => _carregando = false);
+    }
+  }
 
   String _data(DateTime data) {
     String dois(int numero) => numero.toString().padLeft(2, '0');
@@ -46,7 +74,7 @@ class _MeusAgendamentosScreenState extends State<MeusAgendamentosScreen> {
 
     // Atualiza a lista quando voltar do fluxo de confirmação.
     if (!mounted) return;
-    setState(() {});
+    await _carregarReservas();
   }
 
   Future<void> _cancelar(AgendamentoModel reserva) async {
@@ -57,7 +85,7 @@ class _MeusAgendamentosScreenState extends State<MeusAgendamentosScreen> {
         content: Text(
           'Deseja cancelar a reserva de ${_data(reserva.inicio)} '
           'às ${_hora(reserva.inicio)}, com ${reserva.barbeiro.nome}?\n\n'
-          'Esta ação é apenas uma simulação local.',
+          '${AuthService.configurado ? 'A reserva será cancelada para todos os dispositivos.' : 'Esta ação é apenas uma simulação local.'}',
         ),
         actions: [
           TextButton(
@@ -74,8 +102,16 @@ class _MeusAgendamentosScreenState extends State<MeusAgendamentosScreen> {
 
     if (!mounted || confirmado != true) return;
 
-    final cancelou = AgendaService.cancelar(reserva.id);
-    setState(() {});
+    bool cancelou;
+    try {
+      cancelou = AuthService.configurado
+          ? await AgendaRemotaService.cancelar(reserva.id)
+          : AgendaService.cancelar(reserva.id);
+      await _carregarReservas();
+    } catch (_) {
+      cancelou = false;
+    }
+    if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -198,7 +234,7 @@ class _MeusAgendamentosScreenState extends State<MeusAgendamentosScreen> {
   @override
   Widget build(BuildContext context) {
     final agora = DateTime.now();
-    final todas = AgendaService.listarReservas();
+    final todas = _reservas;
 
     final proximas = todas.where((reserva) {
       return !reserva.estaCancelado && reserva.fim.isAfter(agora);
@@ -273,7 +309,14 @@ class _MeusAgendamentosScreenState extends State<MeusAgendamentosScreen> {
               ],
             ),
             const SizedBox(height: 18),
-            if (exibidas.isEmpty)
+            if (_carregando)
+              const Center(child: CircularProgressIndicator())
+            else if (_erro != null)
+              TextButton(
+                onPressed: _carregarReservas,
+                child: Text('$_erro TENTAR NOVAMENTE'),
+              )
+            else if (exibidas.isEmpty)
               Card(
                 color: _cartao,
                 child: Padding(
@@ -299,11 +342,13 @@ class _MeusAgendamentosScreenState extends State<MeusAgendamentosScreen> {
             else
               for (final reserva in exibidas) _cardReserva(reserva, agora),
             const SizedBox(height: 12),
-            const Text(
-              'Aviso: os agendamentos ficam salvos neste aparelho e ainda '
-              'não estão associados a um usuário autenticado.',
+            Text(
+              AuthService.configurado
+                  ? 'Reservas vinculadas à sua conta.'
+                  : 'Aviso: os agendamentos ficam salvos neste aparelho e ainda '
+                      'não estão associados a um usuário autenticado.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.grey, fontSize: 12),
+              style: const TextStyle(color: Colors.grey, fontSize: 12),
             ),
           ],
         ),
