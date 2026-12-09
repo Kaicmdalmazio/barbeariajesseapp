@@ -58,16 +58,16 @@ class _LoginScreenState extends State<LoginScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
 
-                  const Icon(
-                    Icons.content_cut,
-                    size: 70,
-                    color: Color(0xFFD9AB62),
+                  Image.asset(
+                    'assets/images/logo_jesse_barbearia.png',
+                    height: 210,
+                    fit: BoxFit.contain,
                   ),
 
                   const SizedBox(height: 20),
 
                   const Text(
-                    'BARBER SHOP',
+                    'JESSÉ BARBEARIA',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 28,

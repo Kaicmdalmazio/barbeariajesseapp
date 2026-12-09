@@ -109,7 +109,9 @@ class _MeusAgendamentosScreenState extends State<MeusAgendamentosScreen> {
         ? 'Cancelado'
         : futura
             ? 'Confirmado'
-            : 'Horário passado';
+            : reserva.fim.isAfter(agora)
+                ? 'Em andamento'
+                : 'Concluído';
 
     return Card(
       color: _cartao,
@@ -199,12 +201,12 @@ class _MeusAgendamentosScreenState extends State<MeusAgendamentosScreen> {
     final todas = AgendaService.listarReservas();
 
     final proximas = todas.where((reserva) {
-      return !reserva.estaCancelado && reserva.inicio.isAfter(agora);
+      return !reserva.estaCancelado && reserva.fim.isAfter(agora);
     }).toList()
       ..sort((a, b) => a.inicio.compareTo(b.inicio));
 
     final historico = todas.where((reserva) {
-      return reserva.estaCancelado || !reserva.inicio.isAfter(agora);
+      return reserva.estaCancelado || !reserva.fim.isAfter(agora);
     }).toList()
       ..sort((a, b) => b.inicio.compareTo(a.inicio));
 
@@ -226,7 +228,7 @@ class _MeusAgendamentosScreenState extends State<MeusAgendamentosScreen> {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Consulte os horários reservados nesta demonstração.',
+              'Consulte seus horários e avalie os atendimentos concluídos.',
               style: TextStyle(color: Colors.grey),
             ),
             const SizedBox(height: 20),
@@ -298,7 +300,7 @@ class _MeusAgendamentosScreenState extends State<MeusAgendamentosScreen> {
               for (final reserva in exibidas) _cardReserva(reserva, agora),
             const SizedBox(height: 12),
             const Text(
-              'Aviso: os agendamentos são locais, temporários e ainda '
+              'Aviso: os agendamentos ficam salvos neste aparelho e ainda '
               'não estão associados a um usuário autenticado.',
               textAlign: TextAlign.center,
               style: TextStyle(color: Colors.grey, fontSize: 12),

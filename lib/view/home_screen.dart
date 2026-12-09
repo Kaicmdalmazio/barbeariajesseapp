@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../controller/barbeiro_controller.dart';
+import '../controller/servico_controller.dart';
 
 import 'servicos_screen.dart';
 import 'perfil_screen.dart';
@@ -212,18 +214,27 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final servicosDestaque = ServicoController.listarServicos().take(2).toList();
+    final barbeiros = BarbeiroController.listarBarbeiros();
     return Scaffold(
       backgroundColor: _fundo,
 
       // BARRA SUPERIOR
       appBar: AppBar(
         backgroundColor: _fundo,
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.content_cut, color: _dourado),
-            SizedBox(width: 10),
+            SizedBox(
+              height: 44,
+              width: 44,
+              child: Image.asset(
+                'assets/images/logo_jesse_barbearia.png',
+                fit: BoxFit.contain,
+              ),
+            ),
+            SizedBox(width: 8),
             Text(
-              'BARBER SHOP',
+              'JESSÉ BARBEARIA',
               style: TextStyle(
                 fontSize: 19,
                 fontWeight: FontWeight.bold,
@@ -401,16 +412,16 @@ class HomeScreen extends StatelessWidget {
               Row(
                 children: [
                   _cardServico(
-                    'Corte Masculino',
-                    'R\$ 35,00',
+                    servicosDestaque[0].nome,
+                    servicosDestaque[0].precoFormatado,
                     Icons.content_cut,
                   ),
 
                   const SizedBox(width: 12),
 
                   _cardServico(
-                    'Barba',
-                    'R\$ 25,00',
+                    servicosDestaque[1].nome,
+                    servicosDestaque[1].precoFormatado,
                     Icons.face,
                   ),
                 ],
@@ -429,9 +440,8 @@ class HomeScreen extends StatelessWidget {
 
               const SizedBox(height: 14),
 
-              _cardBarbeiro(context, 'Carlos Silva'),
-              _cardBarbeiro(context, 'Pedro Santos'),
-              _cardBarbeiro(context, 'Lucas Oliveira'),
+              for (final barbeiro in barbeiros)
+                _cardBarbeiro(context, barbeiro.nome),
             ],
           ),
         ),

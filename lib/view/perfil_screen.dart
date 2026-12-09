@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'editar_perfil_screen.dart';
 import 'meus_agendamentos_screen.dart';
+import 'servicos_screen.dart';
 
 class PerfilScreen extends StatefulWidget {
   const PerfilScreen({super.key});
@@ -191,7 +192,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
               const SizedBox(height: 5),
 
               const Text(
-                'Cliente da Barber Shop',
+                'Cliente da Jessé Barbearia',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Colors.grey),
               ),
@@ -322,10 +323,10 @@ class _PerfilScreenState extends State<PerfilScreen> {
             Navigator.pop(context);
           } else if (index == 2) {
             _abrirMeusAgendamentos();
-          } else if (index != 3) {
-            _avisar(
+          } else if (index == 1) {
+            Navigator.push(
               context,
-              'Esta seção ainda será implementada.',
+              MaterialPageRoute(builder: (context) => const ServicosScreen()),
             );
           }
         },

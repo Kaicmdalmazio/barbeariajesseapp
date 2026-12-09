@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../service/avaliacao_service.dart';
 
 import '../controller/barbeiro_controller.dart';
 import '../controller/selecao_servicos_controller.dart';
@@ -223,7 +224,7 @@ class _AgendamentoScreenState extends State<AgendamentoScreen> {
         ),
         title: Text(barbeiro.nome),
         subtitle: Text(
-          '${barbeiro.especialidade}\nAvaliação: ${barbeiro.avaliacao.toStringAsFixed(1)}',
+          '${barbeiro.especialidade}\nAvaliação: ${AvaliacaoService.media(barbeiro.id)?.toStringAsFixed(1) ?? 'Sem avaliações'}',
         ),
         isThreeLine: true,
         trailing: Icon(
@@ -380,8 +381,7 @@ class _AgendamentoScreenState extends State<AgendamentoScreen> {
         ),
         const SizedBox(height: 8),
         const Text(
-          'Esta é uma reserva de demonstração, salva apenas '
-          'na memória do aplicativo.',
+          'Esta reserva de demonstração fica salva neste aparelho.',
           textAlign: TextAlign.center,
           style: TextStyle(color: Colors.white70),
         ),

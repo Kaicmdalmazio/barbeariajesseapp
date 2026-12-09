@@ -1,9 +1,16 @@
 import 'package:flutter/material.dart';
 import '../controller/barbeiro_controller.dart';
 import '../model/barbeiro_model.dart';
+import '../service/avaliacao_service.dart';
 
-class BarbeirosScreen extends StatelessWidget {
+class BarbeirosScreen extends StatefulWidget {
   const BarbeirosScreen({super.key});
+
+  @override
+  State<BarbeirosScreen> createState() => _BarbeirosScreenState();
+}
+
+class _BarbeirosScreenState extends State<BarbeirosScreen> {
 
   static const Color dourado = Color(0xFFD9AB62);
   static const Color fundo = Color(0xFF171717);
@@ -24,6 +31,68 @@ class BarbeirosScreen extends StatelessWidget {
       context,
       'WhatsApp de ${barbeiro.nome} será conectado posteriormente.',
     );
+  }
+
+  Future<void> _avaliarBarbeiro(BarbeiroModel barbeiro) async {
+    final reserva = AvaliacaoService.reservaPendente(barbeiro.id);
+    if (reserva == null) {
+      _avisar(context, 'Você poderá avaliar ${barbeiro.nome} após um atendimento concluído.');
+      return;
+    }
+    var notaSelecionada = 0;
+    final nota = await showDialog<int>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, atualizarDialogo) => AlertDialog(
+          backgroundColor: cartao,
+          title: Text('Avaliar ${barbeiro.nome}'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('Como foi sua experiência?'),
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(5, (index) {
+                  final valor = index + 1;
+                  return IconButton(
+                    tooltip: '$valor ${valor == 1 ? 'estrela' : 'estrelas'}',
+                    onPressed: () => atualizarDialogo(
+                      () => notaSelecionada = valor,
+                    ),
+                    icon: Icon(
+                      valor <= notaSelecionada ? Icons.star : Icons.star_border,
+                      color: dourado,
+                      size: 32,
+                    ),
+                  );
+                }),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('CANCELAR'),
+            ),
+            ElevatedButton(
+              onPressed: notaSelecionada == 0
+                  ? null
+                  : () => Navigator.pop(context, notaSelecionada),
+              child: const Text('ENVIAR'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (!mounted || nota == null) return;
+    final salva = await AvaliacaoService.registrar(reserva, nota);
+    if (!mounted) return;
+    setState(() {});
+    _avisar(context, salva
+        ? 'Obrigado por avaliar ${barbeiro.nome}!'
+        : 'Não foi possível salvar a avaliação. Tente novamente.');
   }
 
   Widget _cardBarbeiro(
@@ -94,7 +163,8 @@ class BarbeirosScreen extends StatelessWidget {
                           const SizedBox(width: 4),
 
                           Text(
-                            barbeiro.avaliacao.toStringAsFixed(1),
+                            AvaliacaoService.media(barbeiro.id)?.toStringAsFixed(1)
+                                ?? 'Sem avaliações',
                             style: const TextStyle(
                               color: dourado,
                             ),
@@ -123,12 +193,7 @@ class BarbeirosScreen extends StatelessWidget {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: () {
-                  _avisar(
-                    context,
-                    '${barbeiro.nome} selecionado!',
-                  );
-                },
+                onPressed: () => _avaliarBarbeiro(barbeiro),
 
                 style: ElevatedButton.styleFrom(
                   backgroundColor: dourado,
@@ -139,7 +204,7 @@ class BarbeirosScreen extends StatelessWidget {
                 ),
 
                 child: const Text(
-                  'ESCOLHER BARBEIRO',
+                  'AVALIAR BARBEIRO',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                   ),
@@ -164,7 +229,7 @@ class BarbeirosScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: fundo,
         foregroundColor: Colors.white,
-        title: const Text('Escolher Barbeiro'),
+        title: const Text('Nossos Barbeiros'),
         centerTitle: true,
       ),
 
@@ -188,7 +253,7 @@ class BarbeirosScreen extends StatelessWidget {
               const SizedBox(height: 8),
 
               const Text(
-                'Escolha o profissional que deseja atendê-lo.',
+                'Conheça nossa equipe e conte como foi seu atendimento.',
                 style: TextStyle(
                   color: Colors.white70,
                 ),

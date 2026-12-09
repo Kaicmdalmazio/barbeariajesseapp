@@ -1,19 +1,39 @@
 
 import 'package:flutter/material.dart';
 import 'view/login_screen.dart';
-import 'view/home_screen.dart';
+import 'service/agenda_service.dart';
+import 'service/avaliacao_service.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(const BarbeariaApp());
 }
 
-class BarbeariaApp extends StatelessWidget {
+class BarbeariaApp extends StatefulWidget {
   const BarbeariaApp({super.key});
+
+  @override
+  State<BarbeariaApp> createState() => _BarbeariaAppState();
+}
+
+class _BarbeariaAppState extends State<BarbeariaApp> {
+  late final Future<void> _carregamento = _carregarDados();
+
+  Future<void> _carregarDados() async {
+    try {
+      await Future.wait([
+        AgendaService.inicializar(),
+        AvaliacaoService.inicializar(),
+      ]).timeout(const Duration(seconds: 5));
+    } catch (erro) {
+      debugPrint('Não foi possível carregar os dados locais: $erro');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Barber Shop',
+      title: 'Jessé Barbearia',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
@@ -23,7 +43,17 @@ class BarbeariaApp extends StatelessWidget {
         ),
         scaffoldBackgroundColor: const Color(0xFF171717),
       ),
-      home: const LoginScreen(),
+      home: FutureBuilder<void>(
+        future: _carregamento,
+        builder: (context, estado) {
+          if (estado.connectionState == ConnectionState.done) {
+            return const LoginScreen();
+          }
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        },
+      ),
     );
   }
 }

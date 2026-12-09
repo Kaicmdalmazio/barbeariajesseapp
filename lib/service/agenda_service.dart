@@ -1,11 +1,66 @@
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../controller/barbeiro_controller.dart';
+import '../controller/servico_controller.dart';
 import '../model/agendamento_model.dart';
 import '../model/barbeiro_model.dart';
 import '../model/servico_model.dart';
 
-// Serviço de demonstração: os dados ficam apenas na memória do aplicativo.
-// Substituiremos este armazenamento por um backend/banco de dados futuramente.
 class AgendaService {
   static final List<AgendamentoModel> _reservas = [];
+  static SharedPreferences? _preferencias;
+  static const _chave = 'agendamentos_v1';
+
+  static Future<void> inicializar() async {
+    _preferencias = await SharedPreferences.getInstance();
+    final dados = _preferencias?.getString(_chave);
+    if (dados == null) return;
+    final barbeiros = {
+      for (final barbeiro in BarbeiroController.listarBarbeiros()) barbeiro.id: barbeiro,
+    };
+    final servicos = {
+      for (final servico in ServicoController.listarServicos()) servico.id: servico,
+    };
+    try {
+      for (final item in jsonDecode(dados) as List<dynamic>) {
+        final registro = item as Map<String, dynamic>;
+        final barbeiro = barbeiros[registro['barbeiroId']];
+        final selecionados = (registro['servicoIds'] as List<dynamic>)
+            .map((id) => servicos[id])
+            .whereType<ServicoModel>()
+            .toList();
+        if (barbeiro == null || selecionados.isEmpty) continue;
+        _reservas.add(AgendamentoModel(
+          id: registro['id'] as String,
+          barbeiro: barbeiro,
+          servicos: selecionados,
+          inicio: DateTime.parse(registro['inicio'] as String),
+          fim: DateTime.parse(registro['fim'] as String),
+          precoTotal: (registro['precoTotal'] as num).toDouble(),
+          status: registro['cancelado'] == true
+              ? StatusAgendamento.cancelado
+              : StatusAgendamento.confirmado,
+        ));
+      }
+    } catch (_) {
+      _reservas.clear();
+    }
+  }
+
+  static Future<void> _salvar() async {
+    final dados = _reservas.map((reserva) => {
+      'id': reserva.id,
+      'barbeiroId': reserva.barbeiro.id,
+      'servicoIds': reserva.servicos.map((servico) => servico.id).toList(),
+      'inicio': reserva.inicio.toIso8601String(),
+      'fim': reserva.fim.toIso8601String(),
+      'precoTotal': reserva.precoTotal,
+      'cancelado': reserva.estaCancelado,
+    }).toList();
+    await _preferencias?.setString(_chave, jsonEncode(dados));
+  }
 
   static List<AgendamentoModel> listarReservas() {
     return List<AgendamentoModel>.unmodifiable(_reservas);
@@ -23,6 +78,7 @@ class AgendaService {
     }
 
     _reservas[indice] = reserva.comStatus(StatusAgendamento.cancelado);
+    _salvar();
     return true;
   }
 
@@ -149,6 +205,7 @@ class AgendaService {
     );
 
     _reservas.add(reserva);
+    _salvar();
     return reserva;
   }
 }
