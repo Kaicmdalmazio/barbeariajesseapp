@@ -3,7 +3,8 @@
     <application
         android:label="Jessé Barbearia"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@drawable/logo_jesse_barbearia"
+        android:roundIcon="@drawable/logo_jesse_barbearia">
         <activity
             android:name=".MainActivity"
             android:exported="true"

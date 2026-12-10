@@ -66,6 +66,9 @@ Atualizado em 10/12/2026. Projeto Flutter existente na branch
 - `flutter analyze --no-pub` terminou sem erros, os nove testes passaram e o
   APK de depuração compilou. O APK atualizado foi instalado no emulador; a Home
   exibiu os dois nomes e os preços de corte e barba informados pelo usuário.
+- O ícone Android instalado agora usa a logo Jessé Barbearia. O fundo da tela
+  de abertura nativa ficou preto para combinar com a marca. O APK compilou e
+  a inspeção do pacote confirmou o nome e o recurso da logo como ícone.
 
 ## Arquivos desta entrega
 
@@ -93,6 +96,9 @@ Atualizado em 10/12/2026. Projeto Flutter existente na branch
   `lib/view/home_screen.dart`: link de conversa quando houver telefone.
 - `test/whatsapp_test.dart` e `test/agendamento_test.dart`: contato, preços,
   elegibilidade e histórico antigo.
+- `android/app/src/main/AndroidManifest.xml`, `android/app/src/main/res/drawable-nodpi/logo_jesse_barbearia.png`
+  e `android/app/src/main/res/drawable*/launch_background.xml`: ícone Android
+  e fundo da abertura nativa.
 
 ## Etapas
 
