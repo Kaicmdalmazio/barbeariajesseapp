@@ -30,7 +30,11 @@ Atualizado em 10/12/2026. Projeto Flutter existente na branch
   de criar papel administrativo (403). A gravação de perfil real ainda precisa
   ser validada no aplicativo.
 - `tool/verificar_firebase.ps1` repete essa verificação com uma conta descartável
-  e confirmou a remoção ao final.
+  e confirmou também a solicitação de recuperação de senha e a remoção ao final.
+- O botão Alterar Senha do Perfil agora solicita o link do Firebase para o
+  e-mail da conta. O Perfil informa falha de carregamento e oferece nova
+  tentativa. A tela Login valida o e-mail e bloqueia solicitações repetidas de
+  recuperação enquanto aguarda a resposta.
 - Se a conta for criada mas a gravação do perfil falhar, o app informa que o
   perfil está pendente. A tela de perfil oferece edição para concluir os dados.
 
@@ -51,9 +55,10 @@ Atualizado em 10/12/2026. Projeto Flutter existente na branch
 
 ## Próximos passos
 
-1. Validar cadastro completo, recuperação de senha e edição de perfil com uma
-   conta de teste no emulador Android. A tela inicial, a inicialização Firebase,
-   o cadastro e o login pela API foram verificados.
+1. Validar cadastro completo, recebimento do e-mail de recuperação e edição de
+   perfil com uma conta real no emulador Android. A tela inicial, a inicialização
+   Firebase, o cadastro, o login e a solicitação de recuperação pela API foram
+   verificados.
 2. Migrar catálogo para Firestore com regras de leitura para clientes e escrita
    autorizada apenas para administração. Não usar dados fictícios como reais.
 3. Implementar reserva/cancelamento atômicos no backend, vinculados ao usuário,

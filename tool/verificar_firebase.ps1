@@ -31,6 +31,18 @@ try {
         throw 'O login retornou outro usuario.'
     }
 
+    $resetBody = @{
+        requestType = 'PASSWORD_RESET'
+        email = $email
+    } | ConvertTo-Json -Compress
+    $reset = Invoke-RestMethod -Method Post `
+        -Uri "https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=$apiKey" `
+        -Headers @{ 'X-Firebase-Locale' = 'pt-BR' } `
+        -ContentType 'application/json' -Body $resetBody
+    if ($reset.email -ne $email) {
+        throw 'A recuperacao de senha retornou outro e-mail.'
+    }
+
     $base = "https://firestore.googleapis.com/v1/projects/$projectId/databases/(default)/documents/perfis"
     $headers = @{ Authorization = "Bearer $($signup.idToken)" }
     $own = Invoke-WebRequest -Uri "$base/$($signup.localId)" `
@@ -77,6 +89,6 @@ try {
 if (-not $passed -or -not $removed) {
     throw 'Verificacao Firebase incompleta.'
 }
-Write-Output 'Firebase Auth: cadastro e login OK.'
+Write-Output 'Firebase Auth: cadastro, login e envio de recuperacao OK.'
 Write-Output 'Firestore: isolamento de perfis e bloqueio de administrador OK.'
 Write-Output 'Conta descartavel removida.'

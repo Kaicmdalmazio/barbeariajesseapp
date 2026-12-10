@@ -21,6 +21,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool _mostrarSenha = false;
   bool _entrando = false;
+  bool _recuperandoSenha = false;
 
   // Método executado ao pressionar Entrar.
   Future<void> _entrar() async {
@@ -69,6 +70,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _recuperarSenha() async {
+    if (_recuperandoSenha || _entrando) return;
     if (!AuthService.configurado) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -80,14 +82,15 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
     final email = _emailController.text.trim();
-    if (email.isEmpty) {
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Informe seu e-mail para recuperar a senha.'),
+          content: Text('Informe um e-mail válido para recuperar a senha.'),
         ),
       );
       return;
     }
+    setState(() => _recuperandoSenha = true);
     try {
       await AuthService.recuperarSenha(email);
       if (!mounted) return;
@@ -105,6 +108,8 @@ class _LoginScreenState extends State<LoginScreen> {
           content: Text('Não foi possível solicitar a recuperação agora.'),
         ),
       );
+    } finally {
+      if (mounted) setState(() => _recuperandoSenha = false);
     }
   }
 
@@ -249,8 +254,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   Align(
                     alignment: Alignment.centerRight,
                     child: TextButton(
-                      onPressed: _recuperarSenha,
-                      child: const Text('Esqueceu a senha?'),
+                      onPressed: _recuperandoSenha ? null : _recuperarSenha,
+                      child: Text(
+                        _recuperandoSenha ? 'Enviando...' : 'Esqueceu a senha?',
+                      ),
                     ),
                   ),
 
@@ -258,7 +265,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                   // BOTÃO ENTRAR
                   ElevatedButton(
-                    onPressed: _entrando ? null : _entrar,
+                    onPressed: _entrando || _recuperandoSenha ? null : _entrar,
 
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFFD9AB62),

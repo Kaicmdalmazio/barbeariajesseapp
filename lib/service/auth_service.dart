@@ -69,6 +69,7 @@ class AuthService {
   }
 
   static Future<void> recuperarSenha(String email) async {
+    await FirebaseAuth.instance.setLanguageCode('pt-BR');
     await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
   }
 

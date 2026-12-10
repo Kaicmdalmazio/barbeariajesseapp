@@ -1,5 +1,5 @@
-
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../service/auth_service.dart';
 import 'editar_perfil_screen.dart';
 import 'login_screen.dart';
@@ -14,28 +14,37 @@ class PerfilScreen extends StatefulWidget {
 }
 
 class _PerfilScreenState extends State<PerfilScreen> {
-
   static const Color _dourado = Color(0xFFD9AB62);
   static const Color _fundo = Color(0xFF171717);
   static const Color _cartao = Color(0xFF292929);
 
-  // Dados temporários do cliente.
-  String _nome = 'João Silva';
-  String _email = 'joao@email.com';
-  String _telefone = '(27) 99999-9999';
+  // Valores exibidos apenas nas plataformas ainda não conectadas ao Firebase.
+  String _nome = 'Perfil de demonstração';
+  String _email = 'Não informado';
+  String _telefone = 'Não informado';
+  bool _carregandoPerfil = false;
+  bool _erroPerfil = false;
+  bool _enviandoSenha = false;
 
   @override
   void initState() {
     super.initState();
     if (AuthService.configurado) {
-      _nome = '';
+      _nome = AuthService.usuario?.displayName ?? '';
       _email = AuthService.usuario?.email ?? '';
       _telefone = '';
+      _carregandoPerfil = true;
       _carregarPerfil();
     }
   }
 
   Future<void> _carregarPerfil() async {
+    if (mounted && (!_carregandoPerfil || _erroPerfil)) {
+      setState(() {
+        _carregandoPerfil = true;
+        _erroPerfil = false;
+      });
+    }
     try {
       final perfil = await AuthService.perfil();
       if (!mounted || perfil == null) return;
@@ -44,7 +53,60 @@ class _PerfilScreenState extends State<PerfilScreen> {
         _telefone = perfil['telefone'] as String? ?? '';
       });
     } catch (_) {
-      // O e-mail da sessão continua disponível se o perfil não carregar.
+      if (mounted) setState(() => _erroPerfil = true);
+    } finally {
+      if (mounted) setState(() => _carregandoPerfil = false);
+    }
+  }
+
+  Future<void> _alterarSenha() async {
+    if (_enviandoSenha) return;
+    if (!AuthService.configurado) {
+      _avisar(context, 'Alteração de senha disponível no aplicativo Android.');
+      return;
+    }
+    final email = AuthService.usuario?.email;
+    if (email == null || email.isEmpty) {
+      _avisar(context, 'Não foi possível identificar o e-mail da conta.');
+      return;
+    }
+    final confirmou = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Alterar senha'),
+        content: Text('Enviar um link de redefinição para $email?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('CANCELAR'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('ENVIAR'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmou != true) return;
+    setState(() => _enviandoSenha = true);
+    try {
+      await AuthService.recuperarSenha(email);
+      if (mounted) {
+        _avisar(context, 'Confira seu e-mail para redefinir a senha.');
+      }
+    } on FirebaseAuthException catch (erro) {
+      if (mounted) {
+        _avisar(
+          context,
+          erro.code == 'network-request-failed'
+              ? 'Sem conexão. Tente novamente.'
+              : 'Não foi possível enviar o e-mail agora.',
+        );
+      }
+    } catch (_) {
+      if (mounted) _avisar(context, 'Não foi possível enviar o e-mail agora.');
+    } finally {
+      if (mounted) setState(() => _enviandoSenha = false);
     }
   }
 
@@ -53,16 +115,12 @@ class _PerfilScreenState extends State<PerfilScreen> {
   void _abrirMeusAgendamentos() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => const MeusAgendamentosScreen(),
-      ),
+      MaterialPageRoute(builder: (context) => const MeusAgendamentosScreen()),
     );
   }
 
   Future<void> _abrirEdicao() async {
-
-    final resultado =
-    await Navigator.push<Map<String, String>>(
+    final resultado = await Navigator.push<Map<String, String>>(
       context,
       MaterialPageRoute(
         builder: (context) => EditarPerfilScreen(
@@ -100,16 +158,12 @@ class _PerfilScreenState extends State<PerfilScreen> {
   }
 
   void _avisar(BuildContext context, String mensagem) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(mensagem)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(mensagem)));
   }
 
-  Widget _informacao(
-      IconData icone,
-      String titulo,
-      String valor,
-      ) {
+  Widget _informacao(IconData icone, String titulo, String valor) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
@@ -123,10 +177,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
               children: [
                 Text(
                   titulo,
-                  style: const TextStyle(
-                    color: Colors.grey,
-                    fontSize: 12,
-                  ),
+                  style: const TextStyle(color: Colors.grey, fontSize: 12),
                 ),
                 const SizedBox(height: 4),
                 Text(valor),
@@ -138,11 +189,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
     );
   }
 
-  Widget _opcao(
-      IconData icone,
-      String titulo,
-      VoidCallback aoClicar,
-      ) {
+  Widget _opcao(IconData icone, String titulo, VoidCallback aoClicar) {
     return Card(
       color: _cartao,
       child: ListTile(
@@ -160,9 +207,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
       builder: (dialogContext) {
         return AlertDialog(
           title: const Text('Sair da conta'),
-          content: const Text(
-            'Deseja realmente voltar para o Login?',
-          ),
+          content: const Text('Deseja realmente voltar para o Login?'),
           actions: [
             TextButton(
               onPressed: () {
@@ -202,10 +247,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
     return Scaffold(
       backgroundColor: _fundo,
 
-      appBar: AppBar(
-        title: const Text('Meu Perfil'),
-        backgroundColor: _fundo,
-      ),
+      appBar: AppBar(title: const Text('Meu Perfil'), backgroundColor: _fundo),
 
       body: SafeArea(
         child: SingleChildScrollView(
@@ -214,15 +256,31 @@ class _PerfilScreenState extends State<PerfilScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (_carregandoPerfil) ...[
+                const LinearProgressIndicator(color: _dourado),
+                const SizedBox(height: 16),
+              ],
+              if (_erroPerfil) ...[
+                Card(
+                  color: _cartao,
+                  child: ListTile(
+                    title: const Text('Não foi possível carregar seu perfil.'),
+                    subtitle: const Text(
+                      'Confira a conexão e tente novamente.',
+                    ),
+                    trailing: TextButton(
+                      onPressed: _carregarPerfil,
+                      child: const Text('TENTAR'),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
 
               const CircleAvatar(
                 radius: 45,
                 backgroundColor: Color(0xFF362C20),
-                child: Icon(
-                  Icons.person,
-                  size: 55,
-                  color: _dourado,
-                ),
+                child: Icon(Icons.person, size: 55, color: _dourado),
               ),
 
               const SizedBox(height: 16),
@@ -255,7 +313,6 @@ class _PerfilScreenState extends State<PerfilScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-
                       const Text(
                         'INFORMAÇÕES PESSOAIS',
                         style: TextStyle(
@@ -266,28 +323,15 @@ class _PerfilScreenState extends State<PerfilScreen> {
 
                       const SizedBox(height: 12),
 
-                      _informacao(
-                        Icons.person_outline,
-                        'Nome',
-                        _nome,
-                      ),
+                      _informacao(Icons.person_outline, 'Nome', _nome),
 
                       const Divider(),
 
-                      _informacao(
-                        Icons.email_outlined,
-                        'E-mail',
-                        _email,
-                      ),
+                      _informacao(Icons.email_outlined, 'E-mail', _email),
 
                       const Divider(),
 
-                      _informacao(
-                        Icons.phone_outlined,
-                        'Telefone',
-                        _telefone,
-                      ),
-
+                      _informacao(Icons.phone_outlined, 'Telefone', _telefone),
                     ],
                   ),
                 ),
@@ -297,16 +341,14 @@ class _PerfilScreenState extends State<PerfilScreen> {
 
               // EDITAR PERFIL
               ElevatedButton.icon(
-                onPressed: _abrirEdicao,
+                onPressed: _carregandoPerfil ? null : _abrirEdicao,
                 icon: const Icon(Icons.edit_outlined),
                 label: const Text('EDITAR PERFIL'),
 
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _dourado,
                   foregroundColor: _fundo,
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 16,
-                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 16),
                 ),
               ),
 
@@ -314,10 +356,7 @@ class _PerfilScreenState extends State<PerfilScreen> {
 
               const Text(
                 'MINHA CONTA',
-                style: TextStyle(
-                  color: _dourado,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(color: _dourado, fontWeight: FontWeight.bold),
               ),
 
               const SizedBox(height: 12),
@@ -330,13 +369,8 @@ class _PerfilScreenState extends State<PerfilScreen> {
 
               _opcao(
                 Icons.lock_outline,
-                'Alterar Senha',
-                    () {
-                  _avisar(
-                    context,
-                    'Alteração de senha será implementada.',
-                  );
-                },
+                _enviandoSenha ? 'Enviando e-mail...' : 'Alterar Senha',
+                _alterarSenha,
               ),
 
               const SizedBox(height: 25),
@@ -348,12 +382,8 @@ class _PerfilScreenState extends State<PerfilScreen> {
 
                 style: OutlinedButton.styleFrom(
                   foregroundColor: Colors.redAccent,
-                  side: const BorderSide(
-                    color: Colors.redAccent,
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 16,
-                  ),
+                  side: const BorderSide(color: Colors.redAccent),
+                  padding: const EdgeInsets.symmetric(vertical: 16),
                 ),
               ),
             ],
