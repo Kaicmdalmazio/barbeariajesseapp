@@ -52,7 +52,11 @@ uma consulta de disponibilidade feita só no telefone não impede conflitos.
 
 ## Validação necessária após configurar
 
-Testar cadastro, login, recuperação de senha, perfil, regras de acesso e
+Execute `pwsh -File tool/verificar_firebase.ps1` para testar cadastro e login
+pela API, isolamento de perfis e bloqueio de promoção a administrador. O script
+usa uma conta descartável e a remove no final. Ele não grava um perfil no banco.
+
+Testar no aplicativo cadastro, login, recuperação de senha, perfil, regras de acesso e
 reservas simultâneas de duas contas em aparelhos distintos. Conferir também
 cancelamento, horário liberado, avaliação e histórico após reiniciar o app.
 

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../service/auth_service.dart';
 import 'cadastro_screen.dart';
 import 'home_screen.dart';
@@ -31,11 +32,29 @@ class _LoginScreenState extends State<LoginScreen> {
           _emailController.text.trim(),
           _senhaController.text,
         );
+      } on FirebaseAuthException catch (erro) {
+        if (mounted) {
+          final mensagem = switch (erro.code) {
+            'invalid-email' ||
+            'invalid-credential' ||
+            'user-not-found' ||
+            'wrong-password' => 'E-mail ou senha inválidos.',
+            'network-request-failed' => 'Sem conexão. Tente novamente.',
+            'too-many-requests' =>
+              'Muitas tentativas. Aguarde e tente novamente.',
+            _ => 'Não foi possível entrar agora.',
+          };
+          setState(() => _entrando = false);
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(mensagem)));
+        }
+        return;
       } catch (_) {
         if (mounted) {
           setState(() => _entrando = false);
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('E-mail ou senha inválidos.')),
+            const SnackBar(content: Text('Não foi possível entrar agora.')),
           );
         }
         return;

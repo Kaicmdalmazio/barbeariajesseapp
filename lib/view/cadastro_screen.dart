@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../service/auth_service.dart';
 import 'home_screen.dart';
 
@@ -43,7 +44,7 @@ class _CadastroScreenState extends State<CadastroScreen> {
     );
   }
 
-  // Valida os dados antes de simular o cadastro.
+  // Valida os dados antes de criar a conta no Firebase.
   Future<void> _cadastrar() async {
     if (!_formKey.currentState!.validate()) return;
     if (!AuthService.configurado) {
@@ -58,29 +59,46 @@ class _CadastroScreenState extends State<CadastroScreen> {
     }
     setState(() => _cadastrando = true);
     try {
-      final entrou = await AuthService.cadastrar(
+      final resultado = await AuthService.cadastrar(
         nome: _nomeController.text.trim(),
         telefone: _telefoneController.text.trim(),
         email: _emailController.text.trim(),
         senha: _senhaController.text,
       );
       if (!mounted) return;
-      if (entrou) {
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(builder: (context) => const HomeScreen()),
-          (_) => false,
+      final mensagens = ScaffoldMessenger.of(context);
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (context) => const HomeScreen()),
+        (_) => false,
+      );
+      if (resultado == ResultadoCadastro.perfilPendente) {
+        mensagens.showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Conta criada. Abra Meu Perfil para concluir seus dados.',
+            ),
+          ),
         );
-      } else {
-        Navigator.pop(context, true);
+      }
+    } on FirebaseAuthException catch (erro) {
+      if (mounted) {
+        final mensagem = switch (erro.code) {
+          'email-already-in-use' => 'Este e-mail já possui uma conta.',
+          'invalid-email' => 'Informe um e-mail válido.',
+          'weak-password' => 'Escolha uma senha mais forte.',
+          'network-request-failed' => 'Sem conexão. Tente novamente.',
+          _ => 'Não foi possível criar a conta agora.',
+        };
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(mensagem)));
       }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text(
-              'Não foi possível criar a conta. Verifique os dados.',
-            ),
+            content: Text('Não foi possível criar a conta agora.'),
           ),
         );
       }

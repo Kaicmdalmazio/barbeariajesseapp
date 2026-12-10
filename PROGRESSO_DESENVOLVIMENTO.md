@@ -24,6 +24,15 @@ Atualizado em 10/12/2026. Projeto Flutter existente na branch
 - O APK de depuração compilou e abriu a tela de login no emulador Android após
   registrar os plugins nativos Firebase. `flutter analyze --no-pub` não apontou
   problemas e `flutter test --no-pub` passou nos quatro testes disponíveis.
+- Contas descartáveis confirmaram cadastro e login no Firebase Auth; as contas
+  foram removidas ao fim do teste. As regras publicadas permitiram consultar o
+  próprio perfil ausente (404) e bloquearam leitura de outro perfil e tentativa
+  de criar papel administrativo (403). A gravação de perfil real ainda precisa
+  ser validada no aplicativo.
+- `tool/verificar_firebase.ps1` repete essa verificação com uma conta descartável
+  e confirmou a remoção ao final.
+- Se a conta for criada mas a gravação do perfil falhar, o app informa que o
+  perfil está pendente. A tela de perfil oferece edição para concluir os dados.
 
 ## Etapas
 
@@ -42,8 +51,9 @@ Atualizado em 10/12/2026. Projeto Flutter existente na branch
 
 ## Próximos passos
 
-1. Validar cadastro, login, recuperação e perfil com uma conta de teste no
-   emulador Android. A tela inicial e a inicialização Firebase foram verificadas.
+1. Validar cadastro completo, recuperação de senha e edição de perfil com uma
+   conta de teste no emulador Android. A tela inicial, a inicialização Firebase,
+   o cadastro e o login pela API foram verificados.
 2. Migrar catálogo para Firestore com regras de leitura para clientes e escrita
    autorizada apenas para administração. Não usar dados fictícios como reais.
 3. Implementar reserva/cancelamento atômicos no backend, vinculados ao usuário,

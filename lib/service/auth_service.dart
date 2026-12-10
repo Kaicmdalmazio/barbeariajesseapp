@@ -3,6 +3,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
+enum ResultadoCadastro { completo, perfilPendente }
+
 class AuthService {
   static bool get configurado =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
@@ -23,7 +25,7 @@ class AuthService {
     );
   }
 
-  static Future<bool> cadastrar({
+  static Future<ResultadoCadastro> cadastrar({
     required String nome,
     required String telefone,
     required String email,
@@ -35,7 +37,28 @@ class AuthService {
     );
     final usuario = resposta.user;
     if (usuario == null) throw StateError('Conta não criada');
-    await usuario.updateDisplayName(nome);
+    try {
+      await usuario.updateDisplayName(nome);
+      await _criarPerfil(
+        usuario,
+        nome: nome,
+        telefone: telefone,
+      ).timeout(const Duration(seconds: 15));
+      return ResultadoCadastro.completo;
+    } catch (erro) {
+      // A conta já existe no Auth. O cliente pode completar o perfil depois.
+      debugPrint('Conta criada, mas perfil pendente: $erro');
+      return ResultadoCadastro.perfilPendente;
+    }
+  }
+
+  static Future<void> _criarPerfil(
+    User usuario, {
+    required String nome,
+    required String telefone,
+  }) async {
+    final email = usuario.email;
+    if (email == null) throw StateError('Conta sem e-mail');
     await FirebaseFirestore.instance.collection('perfis').doc(usuario.uid).set({
       'nome': nome,
       'telefone': telefone,
@@ -43,7 +66,6 @@ class AuthService {
       'papel': 'cliente',
       'criadoEm': FieldValue.serverTimestamp(),
     });
-    return true;
   }
 
   static Future<void> recuperarSenha(String email) async {
@@ -51,23 +73,42 @@ class AuthService {
   }
 
   static Future<Map<String, dynamic>?> perfil() async {
-    final id = usuario?.uid;
-    if (id == null) return null;
-    return (await FirebaseFirestore.instance.collection('perfis').doc(id).get())
-        .data();
+    final usuarioAtual = usuario;
+    if (usuarioAtual == null) return null;
+    final dados =
+        (await FirebaseFirestore.instance
+                .collection('perfis')
+                .doc(usuarioAtual.uid)
+                .get())
+            .data();
+    return dados ??
+        {
+          'nome': usuarioAtual.displayName ?? '',
+          'telefone': '',
+          'email': usuarioAtual.email ?? '',
+        };
   }
 
   static Future<void> atualizarPerfil({
     required String nome,
     required String telefone,
   }) async {
-    final id = usuario?.uid;
-    if (id == null) throw StateError('Usuário não autenticado');
-    await FirebaseFirestore.instance.collection('perfis').doc(id).update({
-      'nome': nome,
-      'telefone': telefone,
-    });
-    await usuario!.updateDisplayName(nome);
+    final usuarioAtual = usuario;
+    if (usuarioAtual == null) throw StateError('Usuário não autenticado');
+    final documento = FirebaseFirestore.instance
+        .collection('perfis')
+        .doc(usuarioAtual.uid);
+    if ((await documento.get()).exists) {
+      await documento.update({'nome': nome, 'telefone': telefone});
+    } else {
+      await _criarPerfil(usuarioAtual, nome: nome, telefone: telefone);
+    }
+    try {
+      await usuarioAtual.updateDisplayName(nome);
+    } catch (erro) {
+      // O Firestore já salvou o perfil, que é a fonte exibida pela tela.
+      debugPrint('Nome salvo no perfil; atualização no Auth pendente: $erro');
+    }
   }
 
   static Future<void> sair() async {
