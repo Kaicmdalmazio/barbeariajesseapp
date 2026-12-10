@@ -8,18 +8,26 @@ import 'package:barbeshop/controller/servico_controller.dart';
 import 'package:barbeshop/service/agenda_service.dart';
 
 void main() {
-  test('combo impede serviço duplicado e calcula preço e duração', () {
+  test('corte e barba separados somam preço e duração atuais', () {
     final servicos = ServicoController.listarServicos();
-    final combo = servicos.firstWhere((item) => item.id == 'combo_corte_barba');
     final corte = servicos.firstWhere((item) => item.id == 'corte');
+    final barba = servicos.firstWhere((item) => item.id == 'barba');
     final sobrancelha = servicos.firstWhere((item) => item.id == 'sobrancelha');
     final selecao = SelecaoServicosController();
 
-    expect(selecao.alternar(combo), isNull);
-    expect(selecao.alternar(corte), isNotNull);
+    expect(servicos.any((item) => item.id == 'combo_corte_barba'), isFalse);
+    expect(selecao.alternar(corte), isNull);
+    expect(selecao.alternar(barba), isNull);
     expect(selecao.alternar(sobrancelha), isNull);
-    expect(selecao.precoTotal, 70);
+    expect(selecao.precoTotal, 95);
     expect(selecao.duracaoTotal, 75);
+    expect(BarbeiroController.listarBarbeiros(), hasLength(2));
+    expect(
+      BarbeiroController.listarBarbeiros().every(
+        (barbeiro) => barbeiro.realizaTodos(selecao.selecionados),
+      ),
+      isTrue,
+    );
   });
 
   test('reserva conflitante é rejeitada e cancelamento libera horário', () {
@@ -79,4 +87,32 @@ void main() {
     expect(AgendaService.listarReservas(), isEmpty);
     expect(AgendaService.cancelar('reserva-outra-conta'), isFalse);
   });
+
+  test(
+    'reserva antiga com combo e barbeiro fictício mantém histórico',
+    () async {
+      final inicio = DateTime.now().subtract(const Duration(days: 2));
+      SharedPreferences.setMockInitialValues({
+        'agendamentos_v1': jsonEncode([
+          {
+            'id': 'reserva-antiga',
+            'barbeiroId': 'carlos',
+            'servicoIds': ['combo_corte_barba'],
+            'inicio': inicio.toIso8601String(),
+            'fim': inicio.add(const Duration(minutes: 60)).toIso8601String(),
+            'precoTotal': 55,
+            'cancelado': false,
+          },
+        ]),
+      });
+
+      await AgendaService.inicializar();
+
+      final antiga = AgendaService.listarReservas().single;
+      expect(antiga.barbeiro.nome, 'Carlos Silva');
+      expect(antiga.servicos.single.id, 'combo_corte_barba');
+      expect(antiga.precoTotal, 55);
+      expect(BarbeiroController.listarBarbeiros().length, 2);
+    },
+  );
 }

@@ -73,6 +73,13 @@ de `firestore.rules`, então chamar `CatalogoService.buscar()` e `aplicar()` ap�
 o login e na retomada da sessão. As reservas continuam locais até existir uma
 operação atômica segura no backend.
 
+Os dados locais já foram atualizados com os nomes Jessé Antônio de Jesus e
+João Lucas de Souza, ambos realizando corte, barba, sobrancelha e pigmentação.
+Os preços são R$ 45, R$ 40, R$ 10 e R$ 30, respectivamente; as durações não
+mudaram. O combo não está disponível para novas reservas. Os números de
+WhatsApp ainda não foram fornecidos. Para publicar documentos `barbeiros`, use
+o telefone vazio até receber os contatos; não publique números fictícios.
+
 ## Validação necessária após configurar
 
 Execute `pwsh -File tool/verificar_firebase.ps1` para testar cadastro, login e

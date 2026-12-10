@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../controller/barbeiro_controller.dart';
 import '../controller/servico_controller.dart';
+import '../model/barbeiro_model.dart';
+import '../service/whatsapp_service.dart';
 
 import 'servicos_screen.dart';
 import 'perfil_screen.dart';
@@ -20,9 +22,7 @@ class HomeScreen extends StatelessWidget {
   // Exibe mensagens para funcionalidades ainda não implementadas.
   void _avisar(BuildContext context, String funcionalidade) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$funcionalidade será implementado em breve.'),
-      ),
+      SnackBar(content: Text('$funcionalidade será implementado em breve.')),
     );
   }
 
@@ -30,9 +30,7 @@ class HomeScreen extends StatelessWidget {
   void _abrirPerfil(BuildContext context) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => const PerfilScreen(),
-      ),
+      MaterialPageRoute(builder: (context) => const PerfilScreen()),
     );
   }
 
@@ -40,9 +38,7 @@ class HomeScreen extends StatelessWidget {
   void _abrirServicos(BuildContext context) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => const ServicosScreen(),
-      ),
+      MaterialPageRoute(builder: (context) => const ServicosScreen()),
     );
   }
 
@@ -50,9 +46,7 @@ class HomeScreen extends StatelessWidget {
   void _abrirLocalizacao(BuildContext context) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => const LocalizacaoScreen(),
-      ),
+      MaterialPageRoute(builder: (context) => const LocalizacaoScreen()),
     );
   }
 
@@ -60,9 +54,7 @@ class HomeScreen extends StatelessWidget {
   void _abrirBarbeiros(BuildContext context) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => const BarbeirosScreen(),
-      ),
+      MaterialPageRoute(builder: (context) => const BarbeirosScreen()),
     );
   }
 
@@ -70,9 +62,7 @@ class HomeScreen extends StatelessWidget {
   void _abrirMeusAgendamentos(BuildContext context) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => const MeusAgendamentosScreen(),
-      ),
+      MaterialPageRoute(builder: (context) => const MeusAgendamentosScreen()),
     );
   }
 
@@ -112,11 +102,7 @@ class HomeScreen extends StatelessWidget {
   }
 
   // Cria um cartão com o nome e preço de um serviço.
-  Widget _cardServico(
-    String nome,
-    String preco,
-    IconData icone,
-  ) {
+  Widget _cardServico(String nome, String preco, IconData icone) {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.all(16),
@@ -131,9 +117,7 @@ class HomeScreen extends StatelessWidget {
             Text(
               nome,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-              ),
+              style: const TextStyle(fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             Text(
@@ -150,10 +134,7 @@ class HomeScreen extends StatelessWidget {
   }
 
   // Cria um cartão para representar um barbeiro.
-  Widget _cardBarbeiro(
-    BuildContext context,
-    String nome,
-  ) {
+  Widget _cardBarbeiro(BuildContext context, BarbeiroModel barbeiro) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
@@ -166,11 +147,7 @@ class HomeScreen extends StatelessWidget {
           const CircleAvatar(
             radius: 26,
             backgroundColor: Color(0xFF3A3023),
-            child: Icon(
-              Icons.person,
-              color: _dourado,
-              size: 30,
-            ),
+            child: Icon(Icons.person, color: _dourado, size: 30),
           ),
 
           const SizedBox(width: 12),
@@ -180,18 +157,13 @@ class HomeScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  nome,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                  ),
+                  barbeiro.nome,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 4),
                 const Text(
                   'Barbeiro profissional',
-                  style: TextStyle(
-                    color: Colors.grey,
-                    fontSize: 12,
-                  ),
+                  style: TextStyle(color: Colors.grey, fontSize: 12),
                 ),
               ],
             ),
@@ -199,12 +171,38 @@ class HomeScreen extends StatelessWidget {
 
           IconButton(
             tooltip: 'Contato pelo WhatsApp',
-            icon: const Icon(
-              Icons.chat_outlined,
-              color: Colors.greenAccent,
-            ),
-            onPressed: () {
-              _avisar(context, 'WhatsApp do $nome');
+            icon: const Icon(Icons.chat_outlined, color: Colors.greenAccent),
+            onPressed: () async {
+              if (WhatsAppService.link(barbeiro.telefone) == null) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      'WhatsApp de ${barbeiro.nome} ainda não cadastrado.',
+                    ),
+                  ),
+                );
+                return;
+              }
+              try {
+                final abriu = await WhatsAppService.abrirConversa(
+                  barbeiro.telefone,
+                );
+                if (context.mounted && !abriu) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Não foi possível abrir o WhatsApp.'),
+                    ),
+                  );
+                }
+              } catch (_) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Não foi possível abrir o WhatsApp.'),
+                    ),
+                  );
+                }
+              }
             },
           ),
         ],
@@ -214,7 +212,9 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final servicosDestaque = ServicoController.listarServicos().take(2).toList();
+    final servicosDestaque = ServicoController.listarServicos()
+        .take(2)
+        .toList();
     final barbeiros = BarbeiroController.listarBarbeiros();
     return Scaffold(
       backgroundColor: _fundo,
@@ -235,19 +235,13 @@ class HomeScreen extends StatelessWidget {
             SizedBox(width: 8),
             Text(
               'JESSÉ BARBEARIA',
-              style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
             ),
           ],
         ),
         actions: [
           IconButton(
-            icon: const Icon(
-              Icons.account_circle_outlined,
-              color: _dourado,
-            ),
+            icon: const Icon(Icons.account_circle_outlined, color: _dourado),
             onPressed: () {
               _abrirPerfil(context);
             },
@@ -262,14 +256,10 @@ class HomeScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-
               // SAUDAÇÃO
               const Text(
                 'Olá, cliente! 👋',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
               ),
 
               const SizedBox(height: 6),
@@ -287,10 +277,7 @@ class HomeScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [
-                      Color(0xFF49351F),
-                      Color(0xFF26211B),
-                    ],
+                    colors: [Color(0xFF49351F), Color(0xFF26211B)],
                   ),
                   borderRadius: BorderRadius.circular(16),
                 ),
@@ -307,9 +294,7 @@ class HomeScreen extends StatelessWidget {
 
                     const SizedBox(height: 10),
 
-                    const Text(
-                      'Escolha seu barbeiro e reserve seu horário.',
-                    ),
+                    const Text('Escolha seu barbeiro e reserve seu horário.'),
 
                     const SizedBox(height: 20),
 
@@ -338,10 +323,7 @@ class HomeScreen extends StatelessWidget {
               // ACESSO RÁPIDO
               const Text(
                 'Acesso rápido',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
               ),
 
               const SizedBox(height: 14),
@@ -401,10 +383,7 @@ class HomeScreen extends StatelessWidget {
               // SERVIÇOS EM DESTAQUE
               const Text(
                 'Nossos serviços',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
               ),
 
               const SizedBox(height: 14),
@@ -430,16 +409,13 @@ class HomeScreen extends StatelessWidget {
               // BARBEIROS
               const Text(
                 'Nossos barbeiros',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
               ),
 
               const SizedBox(height: 14),
 
               for (final barbeiro in barbeiros)
-                _cardBarbeiro(context, barbeiro.nome),
+                _cardBarbeiro(context, barbeiro),
               if (barbeiros.isEmpty)
                 const Text('Nenhum barbeiro disponível no momento.'),
             ],

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../controller/barbeiro_controller.dart';
 import '../model/barbeiro_model.dart';
 import '../service/avaliacao_service.dart';
+import '../service/whatsapp_service.dart';
 
 class BarbeirosScreen extends StatefulWidget {
   const BarbeirosScreen({super.key});
@@ -21,11 +22,19 @@ class _BarbeirosScreenState extends State<BarbeirosScreen> {
   }
 
   // Abre uma conversa pelo WhatsApp.
-  void _abrirWhatsApp(BuildContext context, BarbeiroModel barbeiro) {
-    _avisar(
-      context,
-      'WhatsApp de ${barbeiro.nome} será conectado posteriormente.',
-    );
+  Future<void> _abrirWhatsApp(BarbeiroModel barbeiro) async {
+    if (WhatsAppService.link(barbeiro.telefone) == null) {
+      _avisar(context, 'WhatsApp de ${barbeiro.nome} ainda não cadastrado.');
+      return;
+    }
+    try {
+      final abriu = await WhatsAppService.abrirConversa(barbeiro.telefone);
+      if (mounted && !abriu) {
+        _avisar(context, 'Não foi possível abrir o WhatsApp.');
+      }
+    } catch (_) {
+      if (mounted) _avisar(context, 'Não foi possível abrir o WhatsApp.');
+    }
   }
 
   Future<void> _avaliarBarbeiro(BarbeiroModel barbeiro) async {
@@ -102,7 +111,6 @@ class _BarbeirosScreenState extends State<BarbeirosScreen> {
       salva = false;
     }
     if (!mounted) return;
-    if (!mounted) return;
     setState(() {});
     _avisar(
       context,
@@ -176,7 +184,7 @@ class _BarbeirosScreenState extends State<BarbeirosScreen> {
 
                 IconButton(
                   onPressed: () {
-                    _abrirWhatsApp(context, barbeiro);
+                    _abrirWhatsApp(barbeiro);
                   },
                   icon: const Icon(
                     Icons.chat_outlined,

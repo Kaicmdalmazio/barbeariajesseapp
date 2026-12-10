@@ -19,20 +19,14 @@ class AgendaService {
     _reservas.clear();
     final dados = _preferencias?.getString(_chave);
     if (dados == null) return;
-    final barbeiros = {
-      for (final barbeiro in BarbeiroController.listarBarbeiros())
-        barbeiro.id: barbeiro,
-    };
-    final servicos = {
-      for (final servico in ServicoController.listarServicos())
-        servico.id: servico,
-    };
     try {
       for (final item in jsonDecode(dados) as List<dynamic>) {
         final registro = item as Map<String, dynamic>;
-        final barbeiro = barbeiros[registro['barbeiroId']];
+        final barbeiro = BarbeiroController.obterPorId(
+          registro['barbeiroId'] as String,
+        );
         final selecionados = (registro['servicoIds'] as List<dynamic>)
-            .map((id) => servicos[id])
+            .map((id) => ServicoController.obterPorId(id as String))
             .whereType<ServicoModel>()
             .toList();
         if (barbeiro == null || selecionados.isEmpty) continue;

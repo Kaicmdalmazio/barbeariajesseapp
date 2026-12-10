@@ -56,6 +56,16 @@ Atualizado em 10/12/2026. Projeto Flutter existente na branch
   ainda não foram publicadas, o catálogo real não foi cadastrado e o serviço
   ainda não é chamado pelas telas. A agenda permanece local. A análise passou,
   os sete testes passaram e o APK de depuração compilou.
+- Os dados locais exibidos agora usam Jessé Antônio de Jesus e João Lucas de
+  Souza, ambos aptos a todos os serviços. Corte R$ 45, barba R$ 40,
+  sobrancelha R$ 10 e pigmentação R$ 30; durações mantidas. O combo foi
+  removido das opções por decisão do usuário. Seus registros antigos continuam
+  reconhecidos no histórico, sem atribuí-los aos novos barbeiros.
+- O ícone de WhatsApp está preparado para abrir a conversa quando o número for
+  cadastrado. Até lá, informa que o contato ainda não foi cadastrado.
+- `flutter analyze --no-pub` terminou sem erros, os nove testes passaram e o
+  APK de depuração compilou. O APK atualizado foi instalado no emulador; a Home
+  exibiu os dois nomes e os preços de corte e barba informados pelo usuário.
 
 ## Arquivos desta entrega
 
@@ -74,6 +84,15 @@ Atualizado em 10/12/2026. Projeto Flutter existente na branch
 - `firestore.rules`: leitura autenticada do catálogo, ainda não publicada.
 - `test/catalogo_remoto_test.dart`: valida preço, duração, capacidade e catálogo
   incompleto.
+- `lib/controller/servico_controller.dart` e
+  `lib/controller/barbeiro_controller.dart`: preços e profissionais reais;
+  registros fictícios antigos preservados somente para histórico.
+- `lib/service/agenda_service.dart`: carrega reservas antigas pelos IDs
+  históricos.
+- `lib/service/whatsapp_service.dart`, `lib/view/barbeiros_screen.dart` e
+  `lib/view/home_screen.dart`: link de conversa quando houver telefone.
+- `test/whatsapp_test.dart` e `test/agendamento_test.dart`: contato, preços,
+  elegibilidade e histórico antigo.
 
 ## Etapas
 
@@ -97,9 +116,10 @@ Atualizado em 10/12/2026. Projeto Flutter existente na branch
    perfil com uma conta real no emulador Android. A tela inicial, a inicialização
    Firebase, o cadastro, o login e a solicitação de recuperação pela API foram
    verificados.
-2. Obter os dados reais de serviços e barbeiros, cadastrá-los no Firestore por
-   um ambiente administrativo, publicar e testar `firestore.rules` e então
-   ativar `CatalogoService` nas telas. Não publicar dados fictícios como reais.
+2. Confirmar os números de WhatsApp, cadastrar os serviços e dois barbeiros no
+   Firestore por um ambiente administrativo, publicar e testar `firestore.rules`
+   e então ativar `CatalogoService` nas telas. Não publicar dados fictícios
+   como reais.
 3. Implementar reserva/cancelamento atômicos no backend, vinculados ao usuário,
    e testar duas contas disputando o mesmo horário. Cloud Functions exige plano
    Blaze; avaliar custo antes de ativar. A agenda local permanece demonstração.
