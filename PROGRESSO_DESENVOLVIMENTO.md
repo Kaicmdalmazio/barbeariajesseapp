@@ -20,8 +20,8 @@ Atualizado em 10/12/2026. Projeto Flutter existente na branch
 - O app Android usa Firebase Authentication para cadastro, login, logout e
   recuperação de senha. Nome e telefone são gravados em `perfis/{uid}`. As
   regras em `firestore.rules` permitem acesso apenas ao próprio perfil e
-  impedem que o cliente altere seu papel para administrador. As demais
-  coleções permanecem bloqueadas.
+  impedem que o cliente altere seu papel para administrador. O catálogo tem
+  leitura autenticada; reservas e avaliações remotas permanecem bloqueadas.
 - O APK de depuração compilou e abriu a tela de login no emulador Android após
   registrar os plugins nativos Firebase. `flutter analyze --no-pub` não apontou
   problemas e `flutter test --no-pub` passou nos quatro testes disponíveis.
@@ -52,9 +52,8 @@ Atualizado em 10/12/2026. Projeto Flutter existente na branch
   cinco testes passaram e o APK de depuração compilou.
 - `CatalogoService` prepara a leitura e validação de serviços e barbeiros no
   Firestore, reutilizando os Controllers existentes. `firestore.rules` permite
-  leitura autenticada dessas coleções e bloqueia escrita pelo app. Essas regras
-  ainda não foram publicadas, o catálogo real não foi cadastrado e o serviço
-  ainda não é chamado pelas telas. A agenda permanece local. A análise passou,
+  leitura autenticada dessas coleções e bloqueia escrita pelo app. A agenda
+  permanece local. Nessa etapa, a análise passou,
   os sete testes passaram e o APK de depuração compilou.
 - Os dados locais exibidos agora usam Jessé Antônio de Jesus e João Lucas de
   Souza, ambos aptos a todos os serviços. Corte R$ 45, barba R$ 40,
@@ -70,23 +69,30 @@ Atualizado em 10/12/2026. Projeto Flutter existente na branch
   de abertura nativa ficou preto para combinar com a marca. O APK compilou e
   a inspeção do pacote confirmou o nome e o recurso da logo como ícone.
 - A Home tenta carregar o catálogo Firestore em segundo plano e só substitui
-  o catálogo local após validar serviços e barbeiros juntos. Sem regras
-  publicadas ou documentos, mantém os dados locais. Análise estática sem erros,
+  o catálogo local após validar serviços e barbeiros juntos. Em caso de falha,
+  mantém os dados locais. Análise estática sem erros,
   nove testes passaram, APK compilou e abriu a Home no emulador.
-- As regras de leitura do catálogo foram preparadas no editor do console
-  Firebase, mas a revisão automática recusou a ação Publicar: ela ampliaria
-  persistentemente a leitura autenticada de `servicos` e `barbeiros` sem
-  autorização explícita do usuário para esse escopo. Publicação pendente.
-- Os quatro serviços e dois barbeiros propostos estão em
+- Com autorização explícita do usuário, a regra de leitura autenticada de
+  `servicos` e `barbeiros` foi publicada no Firebase. A tentativa anterior
+  havia sido recusada pela revisão automática por ampliar o acesso antes dessa
+  autorização.
+- Os quatro serviços e dois barbeiros foram cadastrados no Firestore conforme
   `tool/catalogo_inicial.json`, sem números de WhatsApp inventados. A análise
   estática passou e os dez testes validaram também essa carga inicial.
+- `tool/verificar_firebase.ps1` confirmou no projeto real que o catálogo tem
+  os seis documentos, a leitura exige login e a escrita pelo app é recusada.
+  O teste também repetiu cadastro, login, recuperação de senha e isolamento de
+  perfis; a conta descartável foi removida ao final.
+- Após a publicação, `flutter analyze --no-pub` terminou sem problemas e os
+  dez testes de `flutter test --no-pub` passaram.
 
 ## Arquivos desta entrega
 
 - `lib/service/auth_service.dart`: idioma português para recuperação de senha.
 - `lib/view/login_screen.dart`: validação e estado de envio do e-mail.
 - `lib/view/perfil_screen.dart`: recuperação de senha e estados do perfil.
-- `tool/verificar_firebase.ps1`: teste do pedido de recuperação pela API.
+- `tool/verificar_firebase.ps1`: teste de autenticação, perfis e regras do
+  catálogo no projeto real.
 - `FIREBASE_SETUP.md`: instruções de validação atualizadas.
 - Registradores gerados de macOS e Windows: plugins Firebase adicionados.
 - `lib/model/agendamento_model.dart`, `lib/service/agenda_service.dart` e
@@ -95,7 +101,7 @@ Atualizado em 10/12/2026. Projeto Flutter existente na branch
 - `test/agendamento_test.dart`: verifica isolamento e bloqueio do cancelamento.
 - `lib/service/catalogo_service.dart`: lê e valida o catálogo remoto antes de
   entregá-lo aos Controllers existentes.
-- `firestore.rules`: leitura autenticada do catálogo, ainda não publicada.
+- `firestore.rules`: leitura autenticada do catálogo, publicada no Firebase.
 - `test/catalogo_remoto_test.dart`: valida preço, duração, capacidade e catálogo
   incompleto.
 - `lib/controller/servico_controller.dart` e
@@ -109,8 +115,8 @@ Atualizado em 10/12/2026. Projeto Flutter existente na branch
   elegibilidade e histórico antigo.
 - `lib/view/home_screen.dart`: tenta sincronizar o catálogo após autenticação,
   sem atrasar a navegação quando o Firestore está indisponível.
-- `tool/catalogo_inicial.json`: seis documentos reais propostos para carga
-  inicial; `test/catalogo_remoto_test.dart` valida o arquivo.
+- `tool/catalogo_inicial.json`: valores dos seis documentos cadastrados;
+  `test/catalogo_remoto_test.dart` valida o arquivo.
 - `android/app/src/main/AndroidManifest.xml`, `android/app/src/main/res/drawable-nodpi/logo_jesse_barbearia.png`
   e `android/app/src/main/res/drawable*/launch_background.xml`: ícone Android
   e fundo da abertura nativa.
@@ -137,10 +143,8 @@ Atualizado em 10/12/2026. Projeto Flutter existente na branch
    perfil com uma conta real no emulador Android. A tela inicial, a inicialização
    Firebase, o cadastro, o login e a solicitação de recuperação pela API foram
    verificados.
-2. Após autorização explícita para publicar a regra de leitura autenticada,
-   publicar e testar `firestore.rules`; cadastrar os quatro serviços e os dois
-   barbeiros reais no Firestore por um ambiente administrativo e validar a
-   sincronização no emulador. Confirmar os números de WhatsApp quando houver.
+2. Validar a sincronização do catálogo no emulador com uma sessão autenticada.
+   Confirmar os números de WhatsApp quando houver.
 3. Implementar reserva/cancelamento atômicos no backend, vinculados ao usuário,
    e testar duas contas disputando o mesmo horário. Cloud Functions exige plano
    Blaze; avaliar custo antes de ativar. A agenda local permanece demonstração.

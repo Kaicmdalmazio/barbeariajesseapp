@@ -69,6 +69,42 @@ try {
         [int]$admin.StatusCode -ne 403) {
         throw 'As regras do Firestore nao deram as respostas esperadas.'
     }
+
+    $catalogoBase = "https://firestore.googleapis.com/v1/projects/$projectId/databases/(default)/documents"
+    foreach ($colecao in @('servicos', 'barbeiros')) {
+        $anonimo = Invoke-WebRequest -Uri "$catalogoBase/$colecao" `
+            -SkipHttpErrorCheck
+        $autenticado = Invoke-WebRequest -Uri "$catalogoBase/$colecao" `
+            -Headers $headers -SkipHttpErrorCheck
+        if ([int]$anonimo.StatusCode -ne 403 -or
+            [int]$autenticado.StatusCode -ne 200) {
+            throw "A leitura de $colecao nao respeitou a autenticacao."
+        }
+        $documentos = ($autenticado.Content | ConvertFrom-Json).documents
+        $idsEsperados = if ($colecao -eq 'servicos') {
+            @('corte', 'barba', 'sobrancelha', 'pigmentacao')
+        } else {
+            @('jesse', 'joao_lucas')
+        }
+        $idsRecebidos = @($documentos | ForEach-Object {
+            ($_.name -split '/')[-1]
+        })
+        if ($idsRecebidos.Count -ne $idsEsperados.Count -or
+            @($idsEsperados | Where-Object { $_ -notin $idsRecebidos }).Count -gt 0) {
+            throw "O catalogo $colecao esta incompleto."
+        }
+    }
+
+    $tentativaEscrita = @{
+        fields = @{ nome = @{ stringValue = 'Alteracao indevida' } }
+    } | ConvertTo-Json -Depth 5 -Compress
+    $escrita = Invoke-WebRequest -Method Patch `
+        -Uri "$catalogoBase/servicos/corte" -Headers $headers `
+        -ContentType 'application/json' -Body $tentativaEscrita `
+        -SkipHttpErrorCheck
+    if ([int]$escrita.StatusCode -ne 403) {
+        throw 'O aplicativo conseguiu alterar o catalogo.'
+    }
     $passed = $true
 } catch {
     Write-Warning ('Verificacao Firebase falhou: ' + $_.Exception.Message)
@@ -91,4 +127,5 @@ if (-not $passed -or -not $removed) {
 }
 Write-Output 'Firebase Auth: cadastro, login e envio de recuperacao OK.'
 Write-Output 'Firestore: isolamento de perfis e bloqueio de administrador OK.'
+Write-Output 'Firestore: catalogo completo, leitura autenticada e escrita bloqueada OK.'
 Write-Output 'Conta descartavel removida.'

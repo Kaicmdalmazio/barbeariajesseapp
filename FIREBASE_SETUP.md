@@ -15,9 +15,9 @@ neste aparelho; isso não sincroniza horários entre dispositivos.
    valor exige registrar um novo app no Firebase.
 2. As regras de perfil já publicadas permitem apenas ao próprio usuário
    ler/criar/editar seu perfil, sem mudar `papel` para administrador.
-   `firestore.rules` agora também contém leitura autenticada de `servicos` e
-   `barbeiros`, ainda **não publicada**. Escritas nessas coleções seguem
-   bloqueadas para o aplicativo.
+   `firestore.rules` também permite leitura autenticada de `servicos` e
+   `barbeiros`. Essa regra foi publicada no console em 10/12/2026. Escritas
+   nessas coleções seguem bloqueadas para o aplicativo.
 3. iOS, Web e desktop ainda não foram registrados no projeto Firebase e seguem
    em modo demonstração. Para adicioná-los, use o FlutterFire CLI e gere
    `lib/firebase_options.dart` para cada plataforma.
@@ -40,10 +40,11 @@ coloque chaves de conta de serviço ou credenciais administrativas no aplicativo
 
 - **Firebase Authentication**: cadastro, login, recuperação de senha e sessão
   implementados no Android. Falta validar os fluxos em um emulador com rede.
-- **Cloud Firestore**: perfis implementados; catálogo, reservas e avaliações
-  ainda não migrados. A Home tenta carregar `CatalogoService.buscar()` em
-  segundo plano após a autenticação. Só aplica os dados se as duas coleções
-  forem válidas; em caso de erro ou catálogo vazio, mantém os dados locais.
+- **Cloud Firestore**: perfis e catálogo de serviços e barbeiros cadastrados;
+  reservas e avaliações ainda não migradas. A Home carrega
+  `CatalogoService.buscar()` em segundo plano após a autenticação. Só aplica
+  os dados se as duas coleções forem válidas; em caso de erro, mantém os dados
+  locais.
 - **Security Rules**: cada cliente só lê seus dados; o papel administrativo
   precisa ser concedido por um ambiente privilegiado, nunca por um campo que o
   próprio cliente possa editar.
@@ -56,7 +57,7 @@ verifique o custo e configure alertas de orçamento no projeto. Sem Functions,
 será necessário desenhar e testar outra forma segura de reservar horários;
 uma consulta de disponibilidade feita só no telefone não impede conflitos.
 
-## Catálogo remoto preparado
+## Catálogo remoto publicado
 
 Cada documento em `servicos/{id}` deve ter `nome`, `descricao`, `preco` (número),
 `duracao` (texto), `duracaoMinutos` (inteiro positivo), `idsComponentes`
@@ -67,27 +68,28 @@ Controllers atuais. O serviço rejeita catálogo vazio ou inconsistente, sem
 substituir os dados já exibidos. Não publique os barbeiros fictícios do
 protótipo como se fossem profissionais reais.
 
-A leitura já é tentada na Home, sem bloquear a abertura do app. Para que o
-catálogo remoto passe a aparecer: cadastrar os documentos por um ambiente
-administrativo, publicar e testar as novas regras de `firestore.rules`.
+A leitura já é tentada na Home, sem bloquear a abertura do app. Em 10/12/2026,
+foram cadastrados `servicos/corte`, `servicos/barba`,
+`servicos/sobrancelha`, `servicos/pigmentacao`, `barbeiros/jesse` e
+`barbeiros/joao_lucas` no projeto real. O teste REST confirmou leitura das
+duas coleções com login, recusa sem login e recusa de escrita pelo aplicativo.
 As reservas continuam locais até existir uma operação atômica segura no backend.
 
 Os dados locais já foram atualizados com os nomes Jessé Antônio de Jesus e
 João Lucas de Souza, ambos realizando corte, barba, sobrancelha e pigmentação.
 Os preços são R$ 45, R$ 40, R$ 10 e R$ 30, respectivamente; as durações não
 mudaram. O combo não está disponível para novas reservas. Os números de
-WhatsApp ainda não foram fornecidos. Para publicar documentos `barbeiros`, use
-o telefone vazio até receber os contatos; não publique números fictícios.
-Os seis documentos iniciais para conferência estão em
-`tool/catalogo_inicial.json`. O arquivo é uma proposta de carga inicial,
-não significa que esses dados já foram publicados no Firestore.
+WhatsApp ainda não foram fornecidos. Os documentos `barbeiros` usam telefone
+vazio até receber os contatos; não publique números fictícios.
+Os valores da carga inicial estão em `tool/catalogo_inicial.json` e foram
+conferidos com os seis documentos cadastrados no console do Firestore.
 
 ## Validação necessária após configurar
 
 Execute `pwsh -File tool/verificar_firebase.ps1` para testar cadastro, login e
-solicitação de recuperação pela API, isolamento de perfis e bloqueio de promoção
-a administrador. O script usa uma conta descartável e a remove no final. Ele
-não grava um perfil no banco.
+solicitação de recuperação pela API, isolamento de perfis, bloqueio de promoção
+a administrador, catálogo completo e suas regras de acesso. O script usa uma
+conta descartável e a remove no final. Ele não grava um perfil no banco.
 
 Testar no aplicativo cadastro, login, recuperação de senha, perfil, regras de acesso e
 reservas simultâneas de duas contas em aparelhos distintos. Conferir também
