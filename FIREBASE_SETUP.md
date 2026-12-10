@@ -41,9 +41,9 @@ coloque chaves de conta de serviço ou credenciais administrativas no aplicativo
 - **Firebase Authentication**: cadastro, login, recuperação de senha e sessão
   implementados no Android. Falta validar os fluxos em um emulador com rede.
 - **Cloud Firestore**: perfis implementados; catálogo, reservas e avaliações
-  ainda não migrados. `CatalogoService.buscar()` já lê e valida documentos de
-  serviços e barbeiros, mas não é chamado pelas telas até o catálogo real e as
-  regras estarem publicados.
+  ainda não migrados. A Home tenta carregar `CatalogoService.buscar()` em
+  segundo plano após a autenticação. Só aplica os dados se as duas coleções
+  forem válidas; em caso de erro ou catálogo vazio, mantém os dados locais.
 - **Security Rules**: cada cliente só lê seus dados; o papel administrativo
   precisa ser concedido por um ambiente privilegiado, nunca por um campo que o
   próprio cliente possa editar.
@@ -67,11 +67,10 @@ Controllers atuais. O serviço rejeita catálogo vazio ou inconsistente, sem
 substituir os dados já exibidos. Não publique os barbeiros fictícios do
 protótipo como se fossem profissionais reais.
 
-Antes de ativar a leitura nas telas: obter dados reais da barbearia, cadastrar
-os documentos por um ambiente administrativo, publicar e testar as novas regras
-de `firestore.rules`, então chamar `CatalogoService.buscar()` e `aplicar()` após
-o login e na retomada da sessão. As reservas continuam locais até existir uma
-operação atômica segura no backend.
+A leitura já é tentada na Home, sem bloquear a abertura do app. Para que o
+catálogo remoto passe a aparecer: cadastrar os documentos por um ambiente
+administrativo, publicar e testar as novas regras de `firestore.rules`.
+As reservas continuam locais até existir uma operação atômica segura no backend.
 
 Os dados locais já foram atualizados com os nomes Jessé Antônio de Jesus e
 João Lucas de Souza, ambos realizando corte, barba, sobrancelha e pigmentação.

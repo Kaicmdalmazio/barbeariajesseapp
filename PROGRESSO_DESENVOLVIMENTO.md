@@ -69,6 +69,14 @@ Atualizado em 10/12/2026. Projeto Flutter existente na branch
 - O ícone Android instalado agora usa a logo Jessé Barbearia. O fundo da tela
   de abertura nativa ficou preto para combinar com a marca. O APK compilou e
   a inspeção do pacote confirmou o nome e o recurso da logo como ícone.
+- A Home tenta carregar o catálogo Firestore em segundo plano e só substitui
+  o catálogo local após validar serviços e barbeiros juntos. Sem regras
+  publicadas ou documentos, mantém os dados locais. Análise estática sem erros,
+  nove testes passaram, APK compilou e abriu a Home no emulador.
+- As regras de leitura do catálogo foram preparadas no editor do console
+  Firebase, mas a revisão automática recusou a ação Publicar: ela ampliaria
+  persistentemente a leitura autenticada de `servicos` e `barbeiros` sem
+  autorização explícita do usuário para esse escopo. Publicação pendente.
 
 ## Arquivos desta entrega
 
@@ -96,6 +104,8 @@ Atualizado em 10/12/2026. Projeto Flutter existente na branch
   `lib/view/home_screen.dart`: link de conversa quando houver telefone.
 - `test/whatsapp_test.dart` e `test/agendamento_test.dart`: contato, preços,
   elegibilidade e histórico antigo.
+- `lib/view/home_screen.dart`: tenta sincronizar o catálogo após autenticação,
+  sem atrasar a navegação quando o Firestore está indisponível.
 - `android/app/src/main/AndroidManifest.xml`, `android/app/src/main/res/drawable-nodpi/logo_jesse_barbearia.png`
   e `android/app/src/main/res/drawable*/launch_background.xml`: ícone Android
   e fundo da abertura nativa.
@@ -122,10 +132,10 @@ Atualizado em 10/12/2026. Projeto Flutter existente na branch
    perfil com uma conta real no emulador Android. A tela inicial, a inicialização
    Firebase, o cadastro, o login e a solicitação de recuperação pela API foram
    verificados.
-2. Confirmar os números de WhatsApp, cadastrar os serviços e dois barbeiros no
-   Firestore por um ambiente administrativo, publicar e testar `firestore.rules`
-   e então ativar `CatalogoService` nas telas. Não publicar dados fictícios
-   como reais.
+2. Após autorização explícita para publicar a regra de leitura autenticada,
+   publicar e testar `firestore.rules`; cadastrar os quatro serviços e os dois
+   barbeiros reais no Firestore por um ambiente administrativo e validar a
+   sincronização no emulador. Confirmar os números de WhatsApp quando houver.
 3. Implementar reserva/cancelamento atômicos no backend, vinculados ao usuário,
    e testar duas contas disputando o mesmo horário. Cloud Functions exige plano
    Blaze; avaliar custo antes de ativar. A agenda local permanece demonstração.

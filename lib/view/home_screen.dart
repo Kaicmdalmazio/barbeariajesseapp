@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../controller/barbeiro_controller.dart';
 import '../controller/servico_controller.dart';
 import '../model/barbeiro_model.dart';
+import '../service/auth_service.dart';
+import '../service/catalogo_service.dart';
 import '../service/whatsapp_service.dart';
 
 import 'servicos_screen.dart';
@@ -11,8 +13,34 @@ import 'barbeiros_screen.dart';
 import 'agendamento_screen.dart';
 import 'meus_agendamentos_screen.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  @override
+  void initState() {
+    super.initState();
+    if (AuthService.autenticado) _atualizarCatalogo();
+  }
+
+  Future<void> _atualizarCatalogo() async {
+    try {
+      final catalogo = await CatalogoService.buscar().timeout(
+        const Duration(seconds: 6),
+      );
+      if (!mounted || !AuthService.autenticado) return;
+      CatalogoService.aplicar(catalogo);
+      setState(() {});
+    } catch (erro) {
+      // O catálogo local já carregado permanece disponível enquanto o
+      // Firestore não possui os documentos ou as regras publicadas.
+      debugPrint('Catálogo remoto indisponível: $erro');
+    }
+  }
 
   // Cores utilizadas na tela.
   static const Color _dourado = Color(0xFFD9AB62);
