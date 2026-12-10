@@ -1,7 +1,34 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:barbeshop/service/catalogo_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('catálogo inicial usa os valores e barbeiros confirmados', () {
+    final dados =
+        jsonDecode(File('tool/catalogo_inicial.json').readAsStringSync())
+            as Map<String, dynamic>;
+    Map<String, Map<String, dynamic>> documentos(String colecao) =>
+        (dados[colecao] as Map<String, dynamic>).map(
+          (id, valor) => MapEntry(id, valor as Map<String, dynamic>),
+        );
+    final catalogo = CatalogoService.interpretar(
+      servicos: documentos('servicos'),
+      barbeiros: documentos('barbeiros'),
+    );
+
+    expect(
+      catalogo.servicos.map((s) => s.preco).toList(),
+      containsAll([45, 40, 10, 30]),
+    );
+    expect(
+      catalogo.barbeiros.map((b) => b.nome),
+      containsAll(['Jessé Antônio de Jesus', 'João Lucas de Souza']),
+    );
+    expect(catalogo.barbeiros.every((b) => b.telefone.isEmpty), isTrue);
+  });
+
   test('catálogo remoto preserva preço, duração e capacidade do barbeiro', () {
     final catalogo = CatalogoService.interpretar(
       servicos: {

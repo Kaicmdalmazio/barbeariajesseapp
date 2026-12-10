@@ -78,6 +78,9 @@ Os preços são R$ 45, R$ 40, R$ 10 e R$ 30, respectivamente; as durações não
 mudaram. O combo não está disponível para novas reservas. Os números de
 WhatsApp ainda não foram fornecidos. Para publicar documentos `barbeiros`, use
 o telefone vazio até receber os contatos; não publique números fictícios.
+Os seis documentos iniciais para conferência estão em
+`tool/catalogo_inicial.json`. O arquivo é uma proposta de carga inicial,
+não significa que esses dados já foram publicados no Firestore.
 
 ## Validação necessária após configurar
 

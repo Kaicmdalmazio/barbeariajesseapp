@@ -77,6 +77,9 @@ Atualizado em 10/12/2026. Projeto Flutter existente na branch
   Firebase, mas a revisão automática recusou a ação Publicar: ela ampliaria
   persistentemente a leitura autenticada de `servicos` e `barbeiros` sem
   autorização explícita do usuário para esse escopo. Publicação pendente.
+- Os quatro serviços e dois barbeiros propostos estão em
+  `tool/catalogo_inicial.json`, sem números de WhatsApp inventados. A análise
+  estática passou e os dez testes validaram também essa carga inicial.
 
 ## Arquivos desta entrega
 
@@ -106,6 +109,8 @@ Atualizado em 10/12/2026. Projeto Flutter existente na branch
   elegibilidade e histórico antigo.
 - `lib/view/home_screen.dart`: tenta sincronizar o catálogo após autenticação,
   sem atrasar a navegação quando o Firestore está indisponível.
+- `tool/catalogo_inicial.json`: seis documentos reais propostos para carga
+  inicial; `test/catalogo_remoto_test.dart` valida o arquivo.
 - `android/app/src/main/AndroidManifest.xml`, `android/app/src/main/res/drawable-nodpi/logo_jesse_barbearia.png`
   e `android/app/src/main/res/drawable*/launch_background.xml`: ícone Android
   e fundo da abertura nativa.
