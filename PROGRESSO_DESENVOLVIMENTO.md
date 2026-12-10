@@ -50,6 +50,12 @@ Atualizado em 10/12/2026. Projeto Flutter existente na branch
   guardadas no aparelho, mas ficam ocultas após o login. Esta separação é local
   e não cria uma agenda compartilhada entre aparelhos. A análise passou, os
   cinco testes passaram e o APK de depuração compilou.
+- `CatalogoService` prepara a leitura e validação de serviços e barbeiros no
+  Firestore, reutilizando os Controllers existentes. `firestore.rules` permite
+  leitura autenticada dessas coleções e bloqueia escrita pelo app. Essas regras
+  ainda não foram publicadas, o catálogo real não foi cadastrado e o serviço
+  ainda não é chamado pelas telas. A agenda permanece local. A análise passou,
+  os sete testes passaram e o APK de depuração compilou.
 
 ## Arquivos desta entrega
 
@@ -63,6 +69,11 @@ Atualizado em 10/12/2026. Projeto Flutter existente na branch
   `lib/view/meus_agendamentos_screen.dart`: vínculo local da reserva ao UID e
   aviso claro sobre os limites da demonstração.
 - `test/agendamento_test.dart`: verifica isolamento e bloqueio do cancelamento.
+- `lib/service/catalogo_service.dart`: lê e valida o catálogo remoto antes de
+  entregá-lo aos Controllers existentes.
+- `firestore.rules`: leitura autenticada do catálogo, ainda não publicada.
+- `test/catalogo_remoto_test.dart`: valida preço, duração, capacidade e catálogo
+  incompleto.
 
 ## Etapas
 
@@ -86,8 +97,9 @@ Atualizado em 10/12/2026. Projeto Flutter existente na branch
    perfil com uma conta real no emulador Android. A tela inicial, a inicialização
    Firebase, o cadastro, o login e a solicitação de recuperação pela API foram
    verificados.
-2. Migrar catálogo para Firestore com regras de leitura para clientes e escrita
-   autorizada apenas para administração. Não usar dados fictícios como reais.
+2. Obter os dados reais de serviços e barbeiros, cadastrá-los no Firestore por
+   um ambiente administrativo, publicar e testar `firestore.rules` e então
+   ativar `CatalogoService` nas telas. Não publicar dados fictícios como reais.
 3. Implementar reserva/cancelamento atômicos no backend, vinculados ao usuário,
    e testar duas contas disputando o mesmo horário. Cloud Functions exige plano
    Blaze; avaliar custo antes de ativar. A agenda local permanece demonstração.

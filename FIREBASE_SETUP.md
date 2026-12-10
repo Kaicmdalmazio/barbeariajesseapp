@@ -13,9 +13,11 @@ neste aparelho; isso não sincroniza horários entre dispositivos.
 
 1. O identificador Android está em `android/app/build.gradle.kts`; alterar esse
    valor exige registrar um novo app no Firebase.
-2. As regras publicadas estão em `firestore.rules`. Somente o próprio usuário
-   pode ler/criar/editar seu perfil, e não pode mudar `papel` para administrador.
-   Todas as outras coleções estão bloqueadas.
+2. As regras de perfil já publicadas permitem apenas ao próprio usuário
+   ler/criar/editar seu perfil, sem mudar `papel` para administrador.
+   `firestore.rules` agora também contém leitura autenticada de `servicos` e
+   `barbeiros`, ainda **não publicada**. Escritas nessas coleções seguem
+   bloqueadas para o aplicativo.
 3. iOS, Web e desktop ainda não foram registrados no projeto Firebase e seguem
    em modo demonstração. Para adicioná-los, use o FlutterFire CLI e gere
    `lib/firebase_options.dart` para cada plataforma.
@@ -39,7 +41,9 @@ coloque chaves de conta de serviço ou credenciais administrativas no aplicativo
 - **Firebase Authentication**: cadastro, login, recuperação de senha e sessão
   implementados no Android. Falta validar os fluxos em um emulador com rede.
 - **Cloud Firestore**: perfis implementados; catálogo, reservas e avaliações
-  ainda não migrados.
+  ainda não migrados. `CatalogoService.buscar()` já lê e valida documentos de
+  serviços e barbeiros, mas não é chamado pelas telas até o catálogo real e as
+  regras estarem publicados.
 - **Security Rules**: cada cliente só lê seus dados; o papel administrativo
   precisa ser concedido por um ambiente privilegiado, nunca por um campo que o
   próprio cliente possa editar.
@@ -51,6 +55,23 @@ Cloud Functions exige o plano Blaze para implantação. Antes de ativá-lo,
 verifique o custo e configure alertas de orçamento no projeto. Sem Functions,
 será necessário desenhar e testar outra forma segura de reservar horários;
 uma consulta de disponibilidade feita só no telefone não impede conflitos.
+
+## Catálogo remoto preparado
+
+Cada documento em `servicos/{id}` deve ter `nome`, `descricao`, `preco` (número),
+`duracao` (texto), `duracaoMinutos` (inteiro positivo), `idsComponentes`
+(lista de IDs) e `ativo` (booleano). Cada `barbeiros/{id}` deve ter `nome`,
+`especialidade`, `telefone`, `idsServicos` (lista de IDs básicos existentes),
+`avaliacao` (número) e `ativo` (booleano). O ID do documento é o ID usado pelos
+Controllers atuais. O serviço rejeita catálogo vazio ou inconsistente, sem
+substituir os dados já exibidos. Não publique os barbeiros fictícios do
+protótipo como se fossem profissionais reais.
+
+Antes de ativar a leitura nas telas: obter dados reais da barbearia, cadastrar
+os documentos por um ambiente administrativo, publicar e testar as novas regras
+de `firestore.rules`, então chamar `CatalogoService.buscar()` e `aplicar()` após
+o login e na retomada da sessão. As reservas continuam locais até existir uma
+operação atômica segura no backend.
 
 ## Validação necessária após configurar
 

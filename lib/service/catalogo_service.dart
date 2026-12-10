@@ -1,0 +1,110 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import '../controller/barbeiro_controller.dart';
+import '../controller/servico_controller.dart';
+import '../model/barbeiro_model.dart';
+import '../model/servico_model.dart';
+
+class CatalogoDados {
+  final List<ServicoModel> servicos;
+  final List<BarbeiroModel> barbeiros;
+
+  const CatalogoDados({required this.servicos, required this.barbeiros});
+}
+
+class CatalogoService {
+  // Apenas leitura. A publicação do catálogo exige acesso administrativo.
+  static Future<CatalogoDados> buscar() async {
+    final banco = FirebaseFirestore.instance;
+    final resultados = await Future.wait([
+      banco.collection('servicos').get(),
+      banco.collection('barbeiros').get(),
+    ]);
+    return interpretar(
+      servicos: {
+        for (final documento in resultados[0].docs)
+          documento.id: documento.data(),
+      },
+      barbeiros: {
+        for (final documento in resultados[1].docs)
+          documento.id: documento.data(),
+      },
+    );
+  }
+
+  static CatalogoDados interpretar({
+    required Map<String, Map<String, dynamic>> servicos,
+    required Map<String, Map<String, dynamic>> barbeiros,
+  }) {
+    if (servicos.isEmpty || barbeiros.isEmpty) {
+      throw const FormatException('Catálogo remoto incompleto');
+    }
+    final listaServicos = servicos.entries.map((entrada) {
+      final dados = entrada.value;
+      final preco = dados['preco'];
+      final minutos = dados['duracaoMinutos'];
+      if (dados['nome'] is! String ||
+          (dados['nome'] as String).trim().isEmpty ||
+          dados['descricao'] is! String ||
+          dados['duracao'] is! String ||
+          preco is! num ||
+          preco < 0 ||
+          minutos is! int ||
+          minutos <= 0 ||
+          dados['ativo'] is! bool) {
+        throw FormatException('Serviço inválido: ${entrada.key}');
+      }
+      return ServicoModel(
+        id: entrada.key,
+        nome: dados['nome'] as String,
+        descricao: dados['descricao'] as String,
+        preco: preco.toDouble(),
+        duracao: dados['duracao'] as String,
+        duracaoMinutos: minutos,
+        idsComponentes: _strings(dados['idsComponentes']),
+        ativo: dados['ativo'] == true,
+      );
+    }).toList();
+    final idsServicos = listaServicos.map((item) => item.id).toSet();
+    for (final servico in listaServicos) {
+      if (!idsServicos.containsAll(servico.idsComponentes)) {
+        throw FormatException('Combo inválido: ${servico.id}');
+      }
+    }
+    final listaBarbeiros = barbeiros.entries.map((entrada) {
+      final dados = entrada.value;
+      final ids = _strings(dados['idsServicos']).toSet();
+      if (dados['nome'] is! String ||
+          (dados['nome'] as String).trim().isEmpty ||
+          dados['especialidade'] is! String ||
+          dados['telefone'] is! String ||
+          dados['avaliacao'] is! num ||
+          dados['ativo'] is! bool ||
+          !idsServicos.containsAll(ids)) {
+        throw FormatException('Barbeiro inválido: ${entrada.key}');
+      }
+      return BarbeiroModel(
+        id: entrada.key,
+        nome: dados['nome'] as String,
+        especialidade: dados['especialidade'] as String,
+        telefone: dados['telefone'] as String,
+        avaliacao: (dados['avaliacao'] as num?)?.toDouble() ?? 0,
+        idsServicos: ids,
+        ativo: dados['ativo'] == true,
+      );
+    }).toList();
+    return CatalogoDados(servicos: listaServicos, barbeiros: listaBarbeiros);
+  }
+
+  static List<String> _strings(Object? valor) {
+    if (valor is! List || valor.any((item) => item is! String)) {
+      throw const FormatException('Lista de IDs inválida');
+    }
+    return valor.cast<String>();
+  }
+
+  static void aplicar(CatalogoDados catalogo) {
+    ServicoController.usarCatalogoRemoto(catalogo.servicos);
+    BarbeiroController.usarCatalogoRemoto(catalogo.barbeiros);
+  }
+}
