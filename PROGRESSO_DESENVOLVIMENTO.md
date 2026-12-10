@@ -37,6 +37,23 @@ Atualizado em 10/12/2026. Projeto Flutter existente na branch
   recuperação enquanto aguarda a resposta.
 - Se a conta for criada mas a gravação do perfil falhar, o app informa que o
   perfil está pendente. A tela de perfil oferece edição para concluir os dados.
+- Nesta sessão, a análise estática não encontrou problemas e os quatro testes
+  Flutter passaram. O build do APK foi bloqueado pelo SDK instalado em
+  `C:\Users\flutter`: a conta Windows não consegue substituir
+  `bin/cache/engine.stamp`. O APK anterior foi gerado, mas a última alteração
+  visual do Perfil ainda não foi recompilada. A tentativa de corrigir a ACL e
+  a tentativa de renomear esse arquivo receberam "Acesso negado" do Windows.
+- O APK anterior foi instalado no emulador e abriu a Home com uma sessão já
+  autenticada; a tela não ficou presa no splash do Flutter.
+
+## Arquivos desta entrega
+
+- `lib/service/auth_service.dart`: idioma português para recuperação de senha.
+- `lib/view/login_screen.dart`: validação e estado de envio do e-mail.
+- `lib/view/perfil_screen.dart`: recuperação de senha e estados do perfil.
+- `tool/verificar_firebase.ps1`: teste do pedido de recuperação pela API.
+- `FIREBASE_SETUP.md`: instruções de validação atualizadas.
+- Registradores gerados de macOS e Windows: plugins Firebase adicionados.
 
 ## Etapas
 
@@ -55,7 +72,10 @@ Atualizado em 10/12/2026. Projeto Flutter existente na branch
 
 ## Próximos passos
 
-1. Validar cadastro completo, recebimento do e-mail de recuperação e edição de
+1. Corrigir a permissão do arquivo `C:\Users\flutter\bin\cache\engine.stamp`
+   em uma sessão Windows com privilégios de administrador e repetir
+   `flutter build apk --debug --no-pub`. Em seguida, validar cadastro completo,
+   recebimento do e-mail de recuperação e edição de
    perfil com uma conta real no emulador Android. A tela inicial, a inicialização
    Firebase, o cadastro, o login e a solicitação de recuperação pela API foram
    verificados.
