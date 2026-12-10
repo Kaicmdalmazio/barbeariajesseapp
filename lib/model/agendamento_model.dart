@@ -6,6 +6,7 @@ enum StatusAgendamento { confirmado, cancelado }
 
 class AgendamentoModel {
   final String id;
+  final String? clienteId;
   final BarbeiroModel barbeiro;
   final List<ServicoModel> servicos;
   final DateTime inicio;
@@ -15,6 +16,7 @@ class AgendamentoModel {
 
   AgendamentoModel({
     required this.id,
+    this.clienteId,
     required this.barbeiro,
     required List<ServicoModel> servicos,
     required this.inicio,
@@ -31,6 +33,7 @@ class AgendamentoModel {
   AgendamentoModel comStatus(StatusAgendamento novoStatus) {
     return AgendamentoModel(
       id: id,
+      clienteId: clienteId,
       barbeiro: barbeiro,
       servicos: servicos,
       inicio: inicio,

@@ -5,7 +5,9 @@ O projeto Firebase `barbearia-2d2a3` já foi criado no plano Spark. O Android
 Cloud Firestore em `southamerica-east1`. O arquivo
 `android/app/google-services.json` e o plugin Google Services conectam o APK
 Android ao projeto. Login, cadastro, recuperação de senha e perfil usam Firebase.
-A agenda e as avaliações ainda são demonstrações locais neste aparelho.
+A agenda e as avaliações ainda são demonstrações locais neste aparelho. Novas
+reservas locais guardam o UID do usuário autenticado e só aparecem para ele
+neste aparelho; isso não sincroniza horários entre dispositivos.
 
 ## Configuração existente
 

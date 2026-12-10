@@ -5,7 +5,7 @@ import '../service/agenda_service.dart';
 import 'agendamento_screen.dart';
 
 // Enquanto a agenda compartilhada não estiver pronta, esta lista mostra
-// todas as reservas locais de demonstração deste aparelho.
+// somente as reservas locais de demonstração da conta atual neste aparelho.
 class MeusAgendamentosScreen extends StatefulWidget {
   const MeusAgendamentosScreen({super.key});
 
@@ -326,8 +326,9 @@ class _MeusAgendamentosScreenState extends State<MeusAgendamentosScreen> {
               for (final reserva in exibidas) _cardReserva(reserva, agora),
             const SizedBox(height: 12),
             Text(
-              'Aviso: os agendamentos ficam salvos neste aparelho e ainda '
-              'não estão associados a um usuário autenticado.',
+              'Aviso: esta é uma agenda local de demonstração. Reservas antigas '
+              'sem conta vinculada não aparecem após o login. Outros aparelhos '
+              'ainda não compartilham horários.',
               textAlign: TextAlign.center,
               style: const TextStyle(color: Colors.grey, fontSize: 12),
             ),

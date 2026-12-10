@@ -11,7 +11,8 @@ Atualizado em 10/12/2026. Projeto Flutter existente na branch
   existentes, prevenção de combo com componente duplicado e escolha de barbeiro.
 - Agenda demonstrativa compartilhada entre as telas e persistida neste aparelho
   com `shared_preferences`. Conflitos locais são rejeitados; o cancelamento de
-  uma reserva futura libera o horário. Reservas não pertencem a uma conta.
+  uma reserva futura libera o horário. Novas reservas guardam o UID da conta
+  autenticada, mas ainda não são compartilhadas entre aparelhos.
 - Avaliação demonstrativa de barbeiros após atendimento, salva neste aparelho.
 - Projeto Firebase `barbearia-2d2a3` no plano Spark. Android registrado como
   `com.jessebarbearia.app`, Authentication por e-mail/senha ativado e Cloud
@@ -43,6 +44,12 @@ Atualizado em 10/12/2026. Projeto Flutter existente na branch
   a compilar. O novo APK foi instalado no emulador, abriu a Home com uma sessão
   já autenticada e exibiu a tela de Perfil com a opção Alterar Senha, sem erro
   de carregamento. Não foi disparado um e-mail real nesse teste de interface.
+- As novas reservas locais de demonstração guardam o UID da conta autenticada.
+  Meus Agendamentos e a avaliação mostram apenas reservas dessa conta; cancelar
+  uma reserva de outra conta é recusado. Reservas antigas sem UID continuam
+  guardadas no aparelho, mas ficam ocultas após o login. Esta separação é local
+  e não cria uma agenda compartilhada entre aparelhos. A análise passou, os
+  cinco testes passaram e o APK de depuração compilou.
 
 ## Arquivos desta entrega
 
@@ -52,12 +59,17 @@ Atualizado em 10/12/2026. Projeto Flutter existente na branch
 - `tool/verificar_firebase.ps1`: teste do pedido de recuperação pela API.
 - `FIREBASE_SETUP.md`: instruções de validação atualizadas.
 - Registradores gerados de macOS e Windows: plugins Firebase adicionados.
+- `lib/model/agendamento_model.dart`, `lib/service/agenda_service.dart` e
+  `lib/view/meus_agendamentos_screen.dart`: vínculo local da reserva ao UID e
+  aviso claro sobre os limites da demonstração.
+- `test/agendamento_test.dart`: verifica isolamento e bloqueio do cancelamento.
 
 ## Etapas
 
 1. Revisão e estabilização: concluída para o protótipo.
-2. Meus Agendamentos: histórico, detalhes e cancelamento locais concluídos;
-   associação à conta e conclusão administrativa pendentes.
+2. Meus Agendamentos: histórico, detalhes, cancelamento e associação local à
+   conta concluídos; persistência compartilhada e conclusão administrativa
+   pendentes.
 3. Autenticação e persistência: integração Firebase em desenvolvimento.
    A agenda compartilhada e autorização administrativa ainda não existem.
 4. Painel do administrador: pendente.

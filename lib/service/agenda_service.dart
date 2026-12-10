@@ -7,6 +7,7 @@ import '../controller/servico_controller.dart';
 import '../model/agendamento_model.dart';
 import '../model/barbeiro_model.dart';
 import '../model/servico_model.dart';
+import 'auth_service.dart';
 
 class AgendaService {
   static final List<AgendamentoModel> _reservas = [];
@@ -15,13 +16,16 @@ class AgendaService {
 
   static Future<void> inicializar() async {
     _preferencias = await SharedPreferences.getInstance();
+    _reservas.clear();
     final dados = _preferencias?.getString(_chave);
     if (dados == null) return;
     final barbeiros = {
-      for (final barbeiro in BarbeiroController.listarBarbeiros()) barbeiro.id: barbeiro,
+      for (final barbeiro in BarbeiroController.listarBarbeiros())
+        barbeiro.id: barbeiro,
     };
     final servicos = {
-      for (final servico in ServicoController.listarServicos()) servico.id: servico,
+      for (final servico in ServicoController.listarServicos())
+        servico.id: servico,
     };
     try {
       for (final item in jsonDecode(dados) as List<dynamic>) {
@@ -32,17 +36,20 @@ class AgendaService {
             .whereType<ServicoModel>()
             .toList();
         if (barbeiro == null || selecionados.isEmpty) continue;
-        _reservas.add(AgendamentoModel(
-          id: registro['id'] as String,
-          barbeiro: barbeiro,
-          servicos: selecionados,
-          inicio: DateTime.parse(registro['inicio'] as String),
-          fim: DateTime.parse(registro['fim'] as String),
-          precoTotal: (registro['precoTotal'] as num).toDouble(),
-          status: registro['cancelado'] == true
-              ? StatusAgendamento.cancelado
-              : StatusAgendamento.confirmado,
-        ));
+        _reservas.add(
+          AgendamentoModel(
+            id: registro['id'] as String,
+            clienteId: registro['clienteId'] as String?,
+            barbeiro: barbeiro,
+            servicos: selecionados,
+            inicio: DateTime.parse(registro['inicio'] as String),
+            fim: DateTime.parse(registro['fim'] as String),
+            precoTotal: (registro['precoTotal'] as num).toDouble(),
+            status: registro['cancelado'] == true
+                ? StatusAgendamento.cancelado
+                : StatusAgendamento.confirmado,
+          ),
+        );
       }
     } catch (_) {
       _reservas.clear();
@@ -50,20 +57,30 @@ class AgendaService {
   }
 
   static Future<void> _salvar() async {
-    final dados = _reservas.map((reserva) => {
-      'id': reserva.id,
-      'barbeiroId': reserva.barbeiro.id,
-      'servicoIds': reserva.servicos.map((servico) => servico.id).toList(),
-      'inicio': reserva.inicio.toIso8601String(),
-      'fim': reserva.fim.toIso8601String(),
-      'precoTotal': reserva.precoTotal,
-      'cancelado': reserva.estaCancelado,
-    }).toList();
+    final dados = _reservas
+        .map(
+          (reserva) => {
+            'id': reserva.id,
+            'clienteId': reserva.clienteId,
+            'barbeiroId': reserva.barbeiro.id,
+            'servicoIds': reserva.servicos
+                .map((servico) => servico.id)
+                .toList(),
+            'inicio': reserva.inicio.toIso8601String(),
+            'fim': reserva.fim.toIso8601String(),
+            'precoTotal': reserva.precoTotal,
+            'cancelado': reserva.estaCancelado,
+          },
+        )
+        .toList();
     await _preferencias?.setString(_chave, jsonEncode(dados));
   }
 
   static List<AgendamentoModel> listarReservas() {
-    return List<AgendamentoModel>.unmodifiable(_reservas);
+    final clienteId = AuthService.usuario?.uid;
+    return List<AgendamentoModel>.unmodifiable(
+      _reservas.where((reserva) => reserva.clienteId == clienteId),
+    );
   }
 
   // Cancela SOMENTE uma reserva futura e confirmada.
@@ -73,7 +90,9 @@ class AgendaService {
     if (indice < 0) return false;
 
     final reserva = _reservas[indice];
-    if (reserva.estaCancelado || !reserva.inicio.isAfter(DateTime.now())) {
+    if (reserva.clienteId != AuthService.usuario?.uid ||
+        reserva.estaCancelado ||
+        !reserva.inicio.isAfter(DateTime.now())) {
       return false;
     }
 
@@ -129,11 +148,7 @@ class AgendaService {
       return false;
     }
 
-    return !_temConflito(
-      barbeiroId: barbeiroId,
-      inicio: inicio,
-      fim: fim,
-    );
+    return !_temConflito(barbeiroId: barbeiroId, inicio: inicio, fim: fim);
   }
 
   // Gera horários de 15 em 15 minutos, respeitando a duração total.
@@ -148,8 +163,7 @@ class AgendaService {
     final horarios = <DateTime>[];
     var inicio = _abertura(data);
 
-    while (!inicio.add(Duration(minutes: duracaoMinutos))
-        .isAfter(fechamento)) {
+    while (!inicio.add(Duration(minutes: duracaoMinutos)).isAfter(fechamento)) {
       if (_horarioLivre(
         barbeiroId: barbeiroId,
         inicio: inicio,
@@ -197,6 +211,7 @@ class AgendaService {
 
     final reserva = AgendamentoModel(
       id: DateTime.now().microsecondsSinceEpoch.toString(),
+      clienteId: AuthService.usuario?.uid,
       barbeiro: barbeiro,
       servicos: servicos,
       inicio: inicio,
