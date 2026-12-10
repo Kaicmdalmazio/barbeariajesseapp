@@ -1,7 +1,5 @@
-
 import 'package:flutter/material.dart';
 import '../service/auth_service.dart';
-import '../service/catalogo_service.dart';
 import 'cadastro_screen.dart';
 import 'home_screen.dart';
 
@@ -13,7 +11,6 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-
   // Chave utilizada para validar o formulário.
   final _formKey = GlobalKey<FormState>();
 
@@ -23,8 +20,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
   bool _mostrarSenha = false;
   bool _entrando = false;
-
-
 
   // Método executado ao pressionar Entrar.
   Future<void> _entrar() async {
@@ -45,18 +40,7 @@ class _LoginScreenState extends State<LoginScreen> {
         }
         return;
       }
-      try {
-        await CatalogoService.carregar();
-      } catch (_) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Conta acessada, mas não foi possível carregar o catálogo.'),
-          ));
-        }
-        return;
-      } finally {
-        if (mounted) setState(() => _entrando = false);
-      }
+      if (mounted) setState(() => _entrando = false);
     }
     if (!mounted) return;
     Navigator.pushReplacement(
@@ -67,29 +51,41 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _recuperarSenha() async {
     if (!AuthService.configurado) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Recuperação disponível após configurar o Supabase.'),
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Recuperação disponível no aplicativo Android com Firebase.',
+          ),
+        ),
+      );
       return;
     }
     final email = _emailController.text.trim();
     if (email.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Informe seu e-mail para recuperar a senha.'),
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Informe seu e-mail para recuperar a senha.'),
+        ),
+      );
       return;
     }
     try {
       await AuthService.recuperarSenha(email);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Se o e-mail estiver cadastrado, você receberá as instruções.'),
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Se o e-mail estiver cadastrado, você receberá as instruções.',
+          ),
+        ),
+      );
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('Não foi possível solicitar a recuperação agora.'),
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Não foi possível solicitar a recuperação agora.'),
+        ),
+      );
     }
   }
 
@@ -115,7 +111,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-
                   Image.asset(
                     'assets/images/logo_jesse_barbearia.png',
                     height: 210,
@@ -127,10 +122,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   const Text(
                     'JESSÉ BARBEARIA',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
                   ),
 
                   const SizedBox(height: 10),
@@ -249,14 +241,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   ElevatedButton(
                     onPressed: _entrando ? null : _entrar,
 
-
-
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFFD9AB62),
                       foregroundColor: const Color(0xFF171717),
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 16,
-                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 16),
                     ),
 
                     child: const Text('ENTRAR'),
@@ -270,7 +258,6 @@ class _LoginScreenState extends State<LoginScreen> {
                     children: [
                       const Text('Não tem uma conta?'),
 
-
                       TextButton(
                         onPressed: () async {
                           final confirmar = await Navigator.push<bool>(
@@ -280,17 +267,19 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           );
                           if (mounted && confirmar == true) {
-                            ScaffoldMessenger.of(this.context).showSnackBar(const SnackBar(
-                              content: Text('Confira seu e-mail para confirmar o cadastro.'),
-                            ));
+                            ScaffoldMessenger.of(this.context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Confira seu e-mail para confirmar o cadastro.',
+                                ),
+                              ),
+                            );
                           }
                         },
                         child: const Text('Cadastre-se'),
                       ),
-
                     ],
                   ),
-
                 ],
               ),
             ),

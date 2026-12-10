@@ -1,35 +1,43 @@
 # Firebase para o Jessé Barbearia
 
-O proprietário escolheu Firebase para a autenticação e a agenda compartilhada.
-Ainda não existe um projeto Firebase conectado ao aplicativo. A integração
-Supabase preparada anteriormente **não será usada** na solução final. Até a
-substituição, o app sem configuração externa continua em modo demonstração.
+O projeto Firebase `barbearia-2d2a3` já foi criado no plano Spark. O Android
+`com.jessebarbearia.app` está registrado, com Authentication por e-mail/senha e
+Cloud Firestore em `southamerica-east1`. O arquivo
+`android/app/google-services.json` e o plugin Google Services conectam o APK
+Android ao projeto. Login, cadastro, recuperação de senha e perfil usam Firebase.
+A agenda e as avaliações ainda são demonstrações locais neste aparelho.
 
-## Criar e conectar o projeto
+## Configuração existente
 
-1. Crie um projeto no [Firebase Console](https://console.firebase.google.com/).
-2. Defina o identificador Android definitivo antes de registrar o aplicativo.
-   O `applicationId` atual em `android/app/build.gradle.kts` ainda é o nome de
-   exemplo `com.example.barbeshop`. Depois registre no Firebase exatamente o
-   identificador escolhido. Registre iOS ou Web somente se essas plataformas
-   forem usadas.
-3. Ative **Authentication > Sign-in method > Email/Password**.
-4. Crie um banco **Cloud Firestore**. Não publique regras abertas para produção.
-5. Instale o Firebase CLI e o FlutterFire CLI e execute `flutterfire configure`
-   na raiz deste projeto. Isso gera `lib/firebase_options.dart` e associa as
-   plataformas selecionadas ao projeto.
-6. Antes de habilitar a agenda real, implante as regras de acesso, as funções
-   de reserva/cancelamento e o catálogo. A função de reserva deverá calcular
-   preço e duração no servidor e gravar os blocos ocupados de forma atômica.
+1. O identificador Android está em `android/app/build.gradle.kts`; alterar esse
+   valor exige registrar um novo app no Firebase.
+2. As regras publicadas estão em `firestore.rules`. Somente o próprio usuário
+   pode ler/criar/editar seu perfil, e não pode mudar `papel` para administrador.
+   Todas as outras coleções estão bloqueadas.
+3. iOS, Web e desktop ainda não foram registrados no projeto Firebase e seguem
+   em modo demonstração. Para adicioná-los, use o FlutterFire CLI e gere
+   `lib/firebase_options.dart` para cada plataforma.
+4. Antes de habilitar a agenda real, implante regras de acesso, catálogo e
+   operações seguras de reserva/cancelamento. A confirmação deverá calcular
+   preço e duração no servidor e gravar os blocos ocupados atomicamente.
 
-O arquivo `firebase_options.dart` contém identificadores públicos do projeto,
-mas nunca coloque chaves de conta de serviço ou credenciais administrativas no
-aplicativo ou no Git.
+Neste Windows, `flutter pub get` resolve as dependências, mas termina com o
+aviso de que o Modo de Desenvolvedor é necessário para criar links simbólicos.
+O registro Android em
+`android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java`
+foi incluído no projeto para que `flutter build apk --debug --no-pub` continue
+funcionando mesmo com esse aviso. Quando o Modo de Desenvolvedor estiver ativo,
+`flutter pub get` poderá regenerar esse arquivo normalmente.
+
+`google-services.json` contém identificadores públicos do app Android. Nunca
+coloque chaves de conta de serviço ou credenciais administrativas no aplicativo.
 
 ## Desenho da etapa 3
 
-- **Firebase Authentication**: cadastro, login, recuperação de senha e sessão.
-- **Cloud Firestore**: perfis, barbeiros, serviços, reservas e avaliações.
+- **Firebase Authentication**: cadastro, login, recuperação de senha e sessão
+  implementados no Android. Falta validar os fluxos em um emulador com rede.
+- **Cloud Firestore**: perfis implementados; catálogo, reservas e avaliações
+  ainda não migrados.
 - **Security Rules**: cada cliente só lê seus dados; o papel administrativo
   precisa ser concedido por um ambiente privilegiado, nunca por um campo que o
   próprio cliente possa editar.

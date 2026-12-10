@@ -2,18 +2,15 @@ import 'package:flutter/material.dart';
 
 import '../model/agendamento_model.dart';
 import '../service/agenda_service.dart';
-import '../service/agenda_remota_service.dart';
-import '../service/auth_service.dart';
 import 'agendamento_screen.dart';
 
-// Tela do protótipo: a autenticação ainda não identifica o cliente.
-// Portanto, esta lista mostra todas as reservas locais de demonstração.
+// Enquanto a agenda compartilhada não estiver pronta, esta lista mostra
+// todas as reservas locais de demonstração deste aparelho.
 class MeusAgendamentosScreen extends StatefulWidget {
   const MeusAgendamentosScreen({super.key});
 
   @override
-  State<MeusAgendamentosScreen> createState() =>
-      _MeusAgendamentosScreenState();
+  State<MeusAgendamentosScreen> createState() => _MeusAgendamentosScreenState();
 }
 
 class _MeusAgendamentosScreenState extends State<MeusAgendamentosScreen> {
@@ -39,12 +36,12 @@ class _MeusAgendamentosScreenState extends State<MeusAgendamentosScreen> {
       _erro = null;
     });
     try {
-      final reservas = AuthService.configurado
-          ? await AgendaRemotaService.minhasReservas()
-          : AgendaService.listarReservas();
+      final reservas = AgendaService.listarReservas();
       if (mounted) setState(() => _reservas = reservas);
     } catch (_) {
-      if (mounted) setState(() => _erro = 'Não foi possível carregar as reservas.');
+      if (mounted) {
+        setState(() => _erro = 'Não foi possível carregar as reservas.');
+      }
     } finally {
       if (mounted) setState(() => _carregando = false);
     }
@@ -67,9 +64,7 @@ class _MeusAgendamentosScreenState extends State<MeusAgendamentosScreen> {
   Future<void> _novoAgendamento() async {
     await Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => const AgendamentoScreen(),
-      ),
+      MaterialPageRoute(builder: (context) => const AgendamentoScreen()),
     );
 
     // Atualiza a lista quando voltar do fluxo de confirmação.
@@ -85,7 +80,7 @@ class _MeusAgendamentosScreenState extends State<MeusAgendamentosScreen> {
         content: Text(
           'Deseja cancelar a reserva de ${_data(reserva.inicio)} '
           'às ${_hora(reserva.inicio)}, com ${reserva.barbeiro.nome}?\n\n'
-          '${AuthService.configurado ? 'A reserva será cancelada para todos os dispositivos.' : 'Esta ação é apenas uma simulação local.'}',
+          'Esta ação é apenas uma simulação local.',
         ),
         actions: [
           TextButton(
@@ -104,9 +99,7 @@ class _MeusAgendamentosScreenState extends State<MeusAgendamentosScreen> {
 
     bool cancelou;
     try {
-      cancelou = AuthService.configurado
-          ? await AgendaRemotaService.cancelar(reserva.id)
-          : AgendaService.cancelar(reserva.id);
+      cancelou = AgendaService.cancelar(reserva.id);
       await _carregarReservas();
     } catch (_) {
       cancelou = false;
@@ -144,17 +137,15 @@ class _MeusAgendamentosScreenState extends State<MeusAgendamentosScreen> {
     final statusTexto = reserva.estaCancelado
         ? 'Cancelado'
         : futura
-            ? 'Confirmado'
-            : reserva.fim.isAfter(agora)
-                ? 'Em andamento'
-                : 'Concluído';
+        ? 'Confirmado'
+        : reserva.fim.isAfter(agora)
+        ? 'Em andamento'
+        : 'Concluído';
 
     return Card(
       color: _cartao,
       margin: const EdgeInsets.only(bottom: 14),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -178,9 +169,7 @@ class _MeusAgendamentosScreenState extends State<MeusAgendamentosScreen> {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.bold,
-                    color: reserva.estaCancelado
-                        ? Colors.redAccent
-                        : _dourado,
+                    color: reserva.estaCancelado ? Colors.redAccent : _dourado,
                   ),
                 ),
               ],
@@ -238,13 +227,11 @@ class _MeusAgendamentosScreenState extends State<MeusAgendamentosScreen> {
 
     final proximas = todas.where((reserva) {
       return !reserva.estaCancelado && reserva.fim.isAfter(agora);
-    }).toList()
-      ..sort((a, b) => a.inicio.compareTo(b.inicio));
+    }).toList()..sort((a, b) => a.inicio.compareTo(b.inicio));
 
     final historico = todas.where((reserva) {
       return reserva.estaCancelado || !reserva.fim.isAfter(agora);
-    }).toList()
-      ..sort((a, b) => b.inicio.compareTo(a.inicio));
+    }).toList()..sort((a, b) => b.inicio.compareTo(a.inicio));
 
     final exibidas = _mostrarHistorico ? historico : proximas;
 
@@ -323,11 +310,7 @@ class _MeusAgendamentosScreenState extends State<MeusAgendamentosScreen> {
                   padding: const EdgeInsets.all(24),
                   child: Column(
                     children: [
-                      const Icon(
-                        Icons.event_note,
-                        size: 42,
-                        color: _dourado,
-                      ),
+                      const Icon(Icons.event_note, size: 42, color: _dourado),
                       const SizedBox(height: 12),
                       Text(
                         _mostrarHistorico
@@ -343,10 +326,8 @@ class _MeusAgendamentosScreenState extends State<MeusAgendamentosScreen> {
               for (final reserva in exibidas) _cardReserva(reserva, agora),
             const SizedBox(height: 12),
             Text(
-              AuthService.configurado
-                  ? 'Reservas vinculadas à sua conta.'
-                  : 'Aviso: os agendamentos ficam salvos neste aparelho e ainda '
-                      'não estão associados a um usuário autenticado.',
+              'Aviso: os agendamentos ficam salvos neste aparelho e ainda '
+              'não estão associados a um usuário autenticado.',
               textAlign: TextAlign.center,
               style: const TextStyle(color: Colors.grey, fontSize: 12),
             ),

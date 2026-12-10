@@ -1,0 +1,36 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /perfis/{uid} {
+      function dono() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+
+      function camposValidos() {
+        return request.resource.data.nome is string
+          && request.resource.data.nome.size() > 0
+          && request.resource.data.nome.size() <= 100
+          && request.resource.data.telefone is string
+          && request.resource.data.telefone.size() <= 30;
+      }
+
+      allow get: if dono();
+      allow list: if false;
+      allow create: if dono()
+        && request.resource.data.keys().hasOnly(['nome', 'telefone', 'email', 'papel', 'criadoEm'])
+        && request.resource.data.keys().hasAll(['nome', 'telefone', 'email', 'papel', 'criadoEm'])
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.papel == 'cliente'
+        && request.resource.data.criadoEm == request.time
+        && camposValidos();
+      allow update: if dono()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome', 'telefone'])
+        && camposValidos();
+      allow delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

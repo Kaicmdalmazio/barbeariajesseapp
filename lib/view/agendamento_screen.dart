@@ -8,8 +8,6 @@ import '../model/agendamento_model.dart';
 import '../model/barbeiro_model.dart';
 import '../model/servico_model.dart';
 import '../service/agenda_service.dart';
-import '../service/agenda_remota_service.dart';
-import '../service/auth_service.dart';
 
 class AgendamentoScreen extends StatefulWidget {
   const AgendamentoScreen({super.key});
@@ -122,22 +120,20 @@ class _AgendamentoScreenState extends State<AgendamentoScreen> {
       _horarios = [];
     });
     try {
-      final horarios = AuthService.configurado
-          ? await AgendaRemotaService.horariosDisponiveis(
-              data: data,
-              barbeiroId: barbeiro.id,
-              duracaoMinutos: _selecao.duracaoTotal,
-            )
-          : AgendaService.horariosDisponiveis(
-              data: data,
-              barbeiroId: barbeiro.id,
-              duracaoMinutos: _selecao.duracaoTotal,
-            );
+      final horarios = AgendaService.horariosDisponiveis(
+        data: data,
+        barbeiroId: barbeiro.id,
+        duracaoMinutos: _selecao.duracaoTotal,
+      );
       if (mounted && _dataSelecionada == data) {
         setState(() => _horarios = horarios);
       }
     } catch (_) {
-      if (mounted) setState(() => _erroHorarios = 'Não foi possível consultar os horários.');
+      if (mounted) {
+        setState(
+          () => _erroHorarios = 'Não foi possível consultar os horários.',
+        );
+      }
     } finally {
       if (mounted) setState(() => _carregandoHorarios = false);
     }
@@ -169,19 +165,17 @@ class _AgendamentoScreenState extends State<AgendamentoScreen> {
     setState(() => _confirmando = true);
     AgendamentoModel? reserva;
     try {
-      reserva = AuthService.configurado
-          ? await AgendaRemotaService.confirmar(
-              barbeiro: barbeiro,
-              servicos: _selecao.selecionados,
-              inicio: horario,
-            )
-          : AgendaService.confirmar(
-              barbeiro: barbeiro,
-              servicos: _selecao.selecionados,
-              inicio: horario,
-            );
+      reserva = AgendaService.confirmar(
+        barbeiro: barbeiro,
+        servicos: _selecao.selecionados,
+        inicio: horario,
+      );
     } catch (_) {
-      if (mounted) _avisar('Não foi possível confirmar. Atualize os horários e tente novamente.');
+      if (mounted) {
+        _avisar(
+          'Não foi possível confirmar. Atualize os horários e tente novamente.',
+        );
+      }
       await _atualizarHorarios();
       return;
     } finally {
@@ -282,9 +276,7 @@ class _AgendamentoScreenState extends State<AgendamentoScreen> {
         ),
         title: Text(barbeiro.nome),
         subtitle: Text(
-          AuthService.configurado
-              ? '${barbeiro.especialidade}\nAvaliações na tela Barbeiros'
-              : '${barbeiro.especialidade}\nAvaliação: ${AvaliacaoService.media(barbeiro.id)?.toStringAsFixed(1) ?? 'Sem avaliações'}',
+          '${barbeiro.especialidade}\nAvaliação: ${AvaliacaoService.media(barbeiro.id)?.toStringAsFixed(1) ?? 'Sem avaliações'}',
         ),
         isThreeLine: true,
         trailing: Icon(
@@ -442,9 +434,7 @@ class _AgendamentoScreenState extends State<AgendamentoScreen> {
         ),
         const SizedBox(height: 8),
         Text(
-          AuthService.configurado
-              ? 'Esta reserva está vinculada à sua conta.'
-              : 'Esta reserva de demonstração fica salva neste aparelho.',
+          'Esta reserva de demonstração fica salva neste aparelho.',
           textAlign: TextAlign.center,
           style: const TextStyle(color: Colors.white70),
         ),
@@ -467,7 +457,9 @@ class _AgendamentoScreenState extends State<AgendamentoScreen> {
                 const SizedBox(height: 10),
                 Text('Duração: ${reserva.duracaoMinutos} minutos'),
                 const SizedBox(height: 10),
-                Text('Serviços: ${reserva.servicos.map((s) => s.nome).join(', ')}'),
+                Text(
+                  'Serviços: ${reserva.servicos.map((s) => s.nome).join(', ')}',
+                ),
                 const SizedBox(height: 10),
                 Text(
                   'Total: R\$ ${reserva.precoTotal.toStringAsFixed(2).replaceAll('.', ',')}',
@@ -590,7 +582,9 @@ class _AgendamentoScreenState extends State<AgendamentoScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('${_selecao.quantidade} serviço(s) selecionado(s)'),
+                        Text(
+                          '${_selecao.quantidade} serviço(s) selecionado(s)',
+                        ),
                         Text(
                           'R\$ ${_selecao.precoTotal.toStringAsFixed(2).replaceAll('.', ',')}',
                           style: const TextStyle(
@@ -604,30 +598,36 @@ class _AgendamentoScreenState extends State<AgendamentoScreen> {
                     const SizedBox(height: 5),
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: Text('Duração reservada: ${_selecao.duracaoTotal} min'),
+                      child: Text(
+                        'Duração reservada: ${_selecao.duracaoTotal} min',
+                      ),
                     ),
                     const SizedBox(height: 12),
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton.icon(
-                        onPressed: !_confirmando && ((_etapa == 0 && _selecao.quantidade > 0) ||
-                                (_etapa == 1 && _barbeiroSelecionado != null) ||
-                                (_etapa == 2 && _horarioSelecionado != null))
+                        onPressed:
+                            !_confirmando &&
+                                ((_etapa == 0 && _selecao.quantidade > 0) ||
+                                    (_etapa == 1 &&
+                                        _barbeiroSelecionado != null) ||
+                                    (_etapa == 2 &&
+                                        _horarioSelecionado != null))
                             ? _continuar
                             : null,
                         icon: Icon(
                           _etapa == 0
                               ? Icons.person_search
                               : _etapa == 1
-                                  ? Icons.calendar_month
-                                  : Icons.check,
+                              ? Icons.calendar_month
+                              : Icons.check,
                         ),
                         label: Text(
                           _etapa == 0
                               ? 'ESCOLHER BARBEIRO'
                               : _etapa == 1
-                                  ? 'CONTINUAR PARA DATA E HORÁRIO'
-                                  : 'CONFIRMAR AGENDAMENTO',
+                              ? 'CONTINUAR PARA DATA E HORÁRIO'
+                              : 'CONFIRMAR AGENDAMENTO',
                         ),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: _dourado,

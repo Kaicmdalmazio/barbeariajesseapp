@@ -1,9 +1,7 @@
-
 import 'package:flutter/material.dart';
 import 'view/login_screen.dart';
 import 'view/home_screen.dart';
 import 'service/auth_service.dart';
-import 'service/catalogo_service.dart';
 import 'service/agenda_service.dart';
 import 'service/avaliacao_service.dart';
 
@@ -24,11 +22,12 @@ class _BarbeariaAppState extends State<BarbeariaApp> {
 
   Future<void> _carregarDados() async {
     if (AuthService.configurado) {
-      await AuthService.inicializar().timeout(const Duration(seconds: 10));
-      if (AuthService.autenticado) {
-        await CatalogoService.carregar().timeout(const Duration(seconds: 10));
+      try {
+        await AuthService.inicializar().timeout(const Duration(seconds: 30));
+      } catch (erro) {
+        debugPrint('Falha ao iniciar Firebase: $erro');
+        rethrow;
       }
-      return;
     }
     try {
       await Future.wait([
@@ -61,7 +60,9 @@ class _BarbeariaAppState extends State<BarbeariaApp> {
               body: Center(
                 child: Padding(
                   padding: EdgeInsets.all(24),
-                  child: Text('Não foi possível conectar. Confira a configuração do Supabase.'),
+                  child: Text(
+                    'Não foi possível iniciar o aplicativo. Confira a conexão com o Firebase e tente novamente.',
+                  ),
                 ),
               ),
             );
