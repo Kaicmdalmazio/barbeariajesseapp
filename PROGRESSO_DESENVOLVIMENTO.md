@@ -110,6 +110,18 @@ Atualizado em 11/12/2026. Projeto Flutter existente na branch
   problemas e o APK compilou com `--dart-define=AGENDA_REMOTA=true`. As regras
   de escrita ainda não foram publicadas; o modo remoto continua desligado por
   padrão. Os arquivos temporários do emulador foram removidos.
+- Com a confirmação do usuário, as regras de escrita da agenda foram publicadas
+  no Firestore em 11/12/2026. O Console mostrou a nova versão como ativa.
+  `firestore.rules` foi alinhado ao conteúdo publicado. O APK Android com
+  `AGENDA_REMOTA=true` foi instalado no emulador: abriu a Home com sessão
+  autenticada, carregou a lista compartilhada vazia, mostrou a reserva antiga
+  do aparelho separadamente e consultou os horários disponíveis para Jessé.
+  Nenhuma reserva real foi criada nesse teste. A agenda remota passou a ser o
+  padrão no Android; `--dart-define=AGENDA_REMOTA=false` mantém a demonstração
+  local para desenvolvimento. Após essa mudança, `flutter analyze --no-pub`
+  terminou sem problemas, os 16 testes passaram e o APK padrão compilou.
+  Esse APK foi instalado e abriu a lista da agenda compartilhada no emulador,
+  confirmando o modo remoto sem parâmetros extras.
 
 ## Arquivos desta entrega
 
@@ -126,7 +138,10 @@ Atualizado em 11/12/2026. Projeto Flutter existente na branch
 - `test/agendamento_test.dart`: verifica isolamento e bloqueio do cancelamento.
 - `lib/service/catalogo_service.dart`: lê e valida o catálogo remoto antes de
   entregá-lo aos Controllers existentes.
-- `firestore.rules`: leitura autenticada do catálogo, publicada no Firebase.
+- `firestore.rules`: acesso autenticado ao catálogo, perfis e agenda; publicado
+  no Firebase.
+- `lib/service/agenda_app_service.dart`: agenda remota como padrão no Android,
+  com opção explícita de demonstração local.
 - `test/catalogo_remoto_test.dart`: valida preço, duração, capacidade e catálogo
   incompleto.
 - `lib/controller/servico_controller.dart` e
@@ -162,10 +177,9 @@ Atualizado em 11/12/2026. Projeto Flutter existente na branch
    conta concluídos; persistência compartilhada e conclusão administrativa
    pendentes.
 3. Autenticação e persistência: integração Firebase em desenvolvimento.
-   Cadastro, login, perfil e catálogo já usam Firebase. O serviço e as telas
-   estão preparados para a agenda compartilhada, mas ela permanece desativada
-   enquanto as regras de escrita não forem validadas e publicadas. O controle
-   de acesso administrativo ainda não está concluído.
+   Cadastro, login, perfil, catálogo e agenda compartilhada usam Firebase no
+   Android. Falta validar uma reserva real pelo aplicativo e concluir o
+   controle de acesso administrativo. Avaliações ainda são locais.
 4. Painel do administrador: pendente.
 5. Gerenciamento de barbeiros: pendente.
 6. Gerenciamento de serviços: pendente.
@@ -182,11 +196,10 @@ Atualizado em 11/12/2026. Projeto Flutter existente na branch
    verificados.
 2. Validar a sincronização do catálogo no emulador com uma sessão autenticada.
    Confirmar os números de WhatsApp quando houver.
-3. Publicar o rascunho validado de regras de escrita no Firebase após a
-   confirmação necessária para ampliar as permissões. Depois, testar reserva,
-   disputa entre duas contas, histórico e cancelamento no aplicativo Android
-   com `--dart-define=AGENDA_REMOTA=true`; só então distribuir o modo remoto.
-   A agenda local permanece como demonstração até essa validação.
+3. Validar uma reserva real de teste e seu cancelamento pelo aplicativo Android;
+   conferir o horário liberado, o histórico e uma disputa entre duas contas em
+   aparelhos distintos. Os testes de concorrência já passaram no emulador
+   local do Firestore. Evitar ocupar horários reais sem combinar o teste.
 4. Implementar papéis e painel administrativo com autorização no backend.
 
 Detalhes de configuração e limites estão em `FIREBASE_SETUP.md`.

@@ -1,11 +1,9 @@
+// Regras da agenda compartilhada publicadas em 11/12/2026.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     match /perfis/{uid} {
-      function dono() {
-        return request.auth != null && request.auth.uid == uid;
-      }
-
+      function dono() { return request.auth != null && request.auth.uid == uid; }
       function camposValidos() {
         return request.resource.data.nome is string
           && request.resource.data.nome.size() > 0
@@ -13,7 +11,6 @@ service cloud.firestore {
           && request.resource.data.telefone is string
           && request.resource.data.telefone.size() <= 30;
       }
-
       allow get: if dono();
       allow list: if false;
       allow create: if dono()
@@ -28,17 +25,163 @@ service cloud.firestore {
         && camposValidos();
       allow delete: if false;
     }
-
     match /servicos/{id} {
       allow get, list: if request.auth != null;
       allow write: if false;
     }
-
     match /barbeiros/{id} {
       allow get, list: if request.auth != null;
       allow write: if false;
     }
 
+    function reservaPath(id) {
+      return /databases/$(database)/documents/reservas/$(id);
+    }
+    function barbeiroPath(id) {
+      return /databases/$(database)/documents/barbeiros/$(id);
+    }
+    function servicoPath(id) {
+      return /databases/$(database)/documents/servicos/$(id);
+    }
+    function agendaId(d) {
+      return d.barbeiroId + '_' + string(d.ano) + '_' + string(d.mes) + '_' + string(d.dia);
+    }
+    function agendaPath(d) {
+      let id = agendaId(d);
+      return /databases/$(database)/documents/agendas/$(id);
+    }
+    function evento(tipo, id) {
+      return {'tipo': tipo, 'reservaId': id};
+    }
+    function slotsEsperados(i, quantidade) {
+      return [i, i+1, i+2, i+3, i+4, i+5, i+6, i+7, i+8, i+9,
+        i+10, i+11, i+12, i+13, i+14, i+15, i+16, i+17, i+18][0:quantidade];
+    }
+    function servicoValido(ids, i) {
+      return i >= ids.size() || (
+        get(servicoPath(ids[i])).data.ativo == true
+        && get(servicoPath(ids[i])).data.duracaoMinutos is int
+        && get(servicoPath(ids[i])).data.duracaoMinutos > 0
+        && get(servicoPath(ids[i])).data.duracaoMinutos % 5 == 0
+        && get(servicoPath(ids[i])).data.preco is number
+        && get(servicoPath(ids[i])).data.preco >= 0
+      );
+    }
+    function minutos(ids, i) {
+      return i < ids.size() ? get(servicoPath(ids[i])).data.duracaoMinutos : 0;
+    }
+    function preco(ids, i) {
+      return i < ids.size() ? get(servicoPath(ids[i])).data.preco : 0;
+    }
+    function catalogoValido(d) {
+      let ids = d.servicoIds;
+      let barbeiro = get(barbeiroPath(d.barbeiroId)).data;
+      return barbeiro.ativo == true
+        && barbeiro.idsServicos.hasAll(ids)
+        && servicoValido(ids, 0) && servicoValido(ids, 1)
+        && servicoValido(ids, 2) && servicoValido(ids, 3)
+        && d.quantidadeSlots * 5 == minutos(ids, 0) + minutos(ids, 1) + minutos(ids, 2) + minutos(ids, 3)
+        && d.precoTotal == preco(ids, 0) + preco(ids, 1) + preco(ids, 2) + preco(ids, 3);
+    }
+    function horarioValido(d) {
+      let local = d.inicio - duration.value(3, 'h');
+      let meiaNoite = timestamp.date(d.ano, d.mes, d.dia);
+      return local.date() == meiaNoite
+        && local.dayOfWeek() != 7
+        && d.indiceInicial >= 0
+        && d.quantidadeSlots >= 1 && d.quantidadeSlots <= 19
+        && d.indiceInicial + d.quantidadeSlots <= (local.dayOfWeek() == 6 ? 66 : 126)
+        && local == meiaNoite + duration.value(510 + d.indiceInicial * 5, 'm')
+        && d.fim == d.inicio + duration.value(d.quantidadeSlots * 5, 'm')
+        && d.inicio > request.time
+        && d.slots == slotsEsperados(d.indiceInicial, d.quantidadeSlots);
+    }
+    function diaValido(d, id) {
+      return d.keys().hasOnly(['barbeiroId', 'ano', 'mes', 'dia', 'ocupados', 'eventos'])
+        && d.keys().hasAll(['barbeiroId', 'ano', 'mes', 'dia', 'ocupados', 'eventos'])
+        && d.barbeiroId is string && d.ano is int && d.mes is int && d.dia is int
+        && id == agendaId(d)
+        && d.ocupados is list && d.eventos is list
+        && d.eventos.size() <= 500;
+    }
+    function eventoNovoValido(e, dia, antes) {
+      let depois = getAfter(reservaPath(e.reservaId)).data;
+      return e is map && e.keys().hasOnly(['tipo', 'reservaId'])
+        && e.keys().hasAll(['tipo', 'reservaId'])
+        && e.reservaId is string
+        && depois.clienteId == request.auth.uid
+        && agendaId(depois) == agendaId(dia)
+        && (
+          (e == evento('reservar', e.reservaId)
+            && !exists(reservaPath(e.reservaId))
+            && depois.status == 'confirmado'
+            && !antes.hasAny(depois.slots)
+            && dia.ocupados == antes.concat(depois.slots))
+          || (e == evento('cancelar', e.reservaId)
+            && get(reservaPath(e.reservaId)).data.status == 'confirmado'
+            && depois.status == 'cancelado'
+            && antes.hasAll(depois.slots)
+            && dia.ocupados == antes.removeAll(depois.slots))
+        );
+    }
+
+    match /agendas/{id} {
+      allow get: if request.auth != null;
+      allow list, delete: if false;
+      allow create: if request.auth != null
+        && diaValido(request.resource.data, id)
+        && request.resource.data.eventos.size() == 1
+        && eventoNovoValido(request.resource.data.eventos[0], request.resource.data, []);
+      allow update: if request.auth != null
+        && diaValido(request.resource.data, id)
+        && request.resource.data.barbeiroId == resource.data.barbeiroId
+        && request.resource.data.ano == resource.data.ano
+        && request.resource.data.mes == resource.data.mes
+        && request.resource.data.dia == resource.data.dia
+        && resource.data.ocupados is list && resource.data.eventos is list
+        && request.resource.data.eventos.size() == resource.data.eventos.size() + 1
+        && request.resource.data.eventos[0:resource.data.eventos.size()] == resource.data.eventos
+        && eventoNovoValido(
+          request.resource.data.eventos[resource.data.eventos.size()],
+          request.resource.data, resource.data.ocupados
+        );
+    }
+    match /reservas/{id} {
+      allow get, list: if request.auth != null && resource.data.clienteId == request.auth.uid;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly([
+          'clienteId', 'barbeiroId', 'ano', 'mes', 'dia', 'indiceInicial',
+          'quantidadeSlots', 'slots', 'servicoIds', 'inicio', 'fim', 'precoTotal', 'status'
+        ])
+        && request.resource.data.keys().hasAll([
+          'clienteId', 'barbeiroId', 'ano', 'mes', 'dia', 'indiceInicial',
+          'quantidadeSlots', 'slots', 'servicoIds', 'inicio', 'fim', 'precoTotal', 'status'
+        ])
+        && request.resource.data.clienteId == request.auth.uid
+        && request.resource.data.barbeiroId is string
+        && request.resource.data.ano is int && request.resource.data.mes is int
+        && request.resource.data.dia is int && request.resource.data.indiceInicial is int
+        && request.resource.data.quantidadeSlots is int
+        && request.resource.data.slots is list
+        && request.resource.data.servicoIds is list
+        && request.resource.data.servicoIds.size() >= 1
+        && request.resource.data.servicoIds.size() <= 4
+        && request.resource.data.servicoIds.toSet().size() == request.resource.data.servicoIds.size()
+        && request.resource.data.inicio is timestamp && request.resource.data.fim is timestamp
+        && request.resource.data.precoTotal is number
+        && request.resource.data.status == 'confirmado'
+        && horarioValido(request.resource.data)
+        && catalogoValido(request.resource.data)
+        && getAfter(agendaPath(request.resource.data)).data.eventos.hasAny([evento('reservar', id)]);
+      allow update: if request.auth != null
+        && resource.data.clienteId == request.auth.uid
+        && resource.data.status == 'confirmado'
+        && resource.data.inicio > request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status == 'cancelado'
+        && getAfter(agendaPath(resource.data)).data.eventos.hasAny([evento('cancelar', id)]);
+      allow delete: if false;
+    }
     match /{document=**} {
       allow read, write: if false;
     }

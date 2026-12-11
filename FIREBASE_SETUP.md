@@ -5,9 +5,9 @@ O projeto Firebase `barbearia-2d2a3` já foi criado no plano Spark. O Android
 Cloud Firestore em `southamerica-east1`. O arquivo
 `android/app/google-services.json` e o plugin Google Services conectam o APK
 Android ao projeto. Login, cadastro, recuperação de senha e perfil usam Firebase.
-A agenda e as avaliações ainda são demonstrações locais neste aparelho. Novas
-reservas locais guardam o UID do usuário autenticado e só aparecem para ele
-neste aparelho; isso não sincroniza horários entre dispositivos.
+A agenda compartilhada usa o Firestore no Android. Reservas locais antigas
+continuam visíveis apenas neste aparelho e não são migradas automaticamente.
+As avaliações ainda são demonstrações locais neste aparelho.
 
 ## Configuração existente
 
@@ -21,9 +21,10 @@ neste aparelho; isso não sincroniza horários entre dispositivos.
 3. iOS, Web e desktop ainda não foram registrados no projeto Firebase e seguem
    em modo demonstração. Para adicioná-los, use o FlutterFire CLI e gere
    `lib/firebase_options.dart` para cada plataforma.
-4. Antes de habilitar a agenda real, implante regras de acesso, catálogo e
-   operações seguras de reserva/cancelamento. A confirmação deverá calcular
-   preço e duração no servidor e gravar os blocos ocupados atomicamente.
+4. As regras de escrita da agenda foram publicadas em 11/12/2026. A confirmação
+   grava reserva e blocos ocupados na mesma transação; as regras conferem preço
+   e duração com o catálogo Firestore. Para executar a demonstração local no
+   Android, use `--dart-define=AGENDA_REMOTA=false`.
 
 Neste Windows, `flutter pub get` resolve as dependências, mas termina com o
 aviso de que o Modo de Desenvolvedor é necessário para criar links simbólicos.
@@ -40,9 +41,8 @@ coloque chaves de conta de serviço ou credenciais administrativas no aplicativo
 
 - **Firebase Authentication**: cadastro, login, recuperação de senha e sessão
   implementados no Android. Falta validar os fluxos em um emulador com rede.
-- **Cloud Firestore**: perfis e catálogo de serviços e barbeiros cadastrados.
-  O código de reservas compartilhadas está preparado, mas desativado até a
-  validação e publicação das regras de escrita. Avaliações ainda são locais.
+- **Cloud Firestore**: perfis, catálogo e agenda compartilhada no Android.
+  Avaliações ainda são locais.
   A Home carrega
   `CatalogoService.buscar()` em segundo plano após a autenticação. Só aplica
   os dados se as duas coleções forem válidas; em caso de erro, mantém os dados
@@ -53,12 +53,9 @@ coloque chaves de conta de serviço ou credenciais administrativas no aplicativo
 - **Agenda compartilhada**: `AgendaRemotaService` usa transações do Firestore
   para consultar e atualizar um documento por barbeiro e dia. A transação
   reavalia a disponibilidade antes de confirmar. A ocupação é registrada em
-  intervalos de cinco minutos para impedir sobreposição. O rascunho das regras
-  confere os intervalos, o horário, os serviços e o valor antes de aceitar a
-  transação. O rascunho está em
-  `tool/firestore_agenda.rules.draft` e ainda não foi publicado. A interface
-  só usa o modo remoto com `--dart-define=AGENDA_REMOTA=true`, depois da
-  validação das regras. Sem essa opção, mantém a agenda local atual.
+  intervalos de cinco minutos para impedir sobreposição. As regras em
+  `firestore.rules` conferem os intervalos, o horário, os serviços e o valor
+  antes de aceitar a transação. No Android, o modo remoto é o padrão.
 
 Cloud Functions exige o plano Blaze para implantação. O projeto permanece no
 Spark. Em 11/12/2026, o rascunho compilou no emulador local do Firestore. Os
@@ -68,9 +65,10 @@ cliente, uma segunda reserva no mesmo horário e uma reserva gravada sem a
 agenda. Em duas transações simultâneas pelo mesmo horário, apenas uma venceu.
 `flutter test --no-pub` passou nos 16 testes, `flutter analyze --no-pub` não
 apontou problemas e o APK compilou com `--dart-define=AGENDA_REMOTA=true`.
-Ainda falta validar o fluxo no aplicativo contra as regras publicadas antes de
-distribuir o modo remoto aos clientes. O rascunho não foi publicado. O cálculo
-de horário no rascunho usa o fuso de Colatina (UTC−3); rever se esse fuso mudar.
+Após a publicação, o APK Android com a agenda remota abriu com uma conta
+autenticada, consultou a lista de reservas e exibiu horários disponíveis do
+Firestore. Uma gravação real pelo aplicativo ainda precisa ser verificada.
+O cálculo de horário usa o fuso de Colatina (UTC−3); rever se esse fuso mudar.
 
 ## Catálogo remoto publicado
 
@@ -88,7 +86,8 @@ foram cadastrados `servicos/corte`, `servicos/barba`,
 `servicos/sobrancelha`, `servicos/pigmentacao`, `barbeiros/jesse` e
 `barbeiros/joao_lucas` no projeto real. O teste REST confirmou leitura das
 duas coleções com login, recusa sem login e recusa de escrita pelo aplicativo.
-As reservas continuam locais até existir uma operação atômica segura no backend.
+Reservas novas no Android usam a agenda compartilhada. Reservas locais antigas
+continuam separadas no histórico do aparelho.
 
 Os dados locais já foram atualizados com os nomes Jessé Antônio de Jesus e
 João Lucas de Souza, ambos realizando corte, barba, sobrancelha e pigmentação.

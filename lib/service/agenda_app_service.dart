@@ -5,10 +5,13 @@ import 'agenda_remota_service.dart';
 import 'agenda_service.dart';
 import 'auth_service.dart';
 
-/// Ponto único usado pelas telas. A agenda remota só é ativada depois que as
-/// regras de escrita forem publicadas e verificadas no projeto Firebase.
+/// Ponto único usado pelas telas. No Android, a agenda compartilhada usa o
+/// Firestore; a demonstração local pode ser ligada por dart-define.
 class AgendaAppService {
-  static const _agendaRemotaLiberada = bool.fromEnvironment('AGENDA_REMOTA');
+  static const _agendaRemotaLiberada = bool.fromEnvironment(
+    'AGENDA_REMOTA',
+    defaultValue: true,
+  );
   static bool get remotaAtiva =>
       _agendaRemotaLiberada && AuthService.configurado;
 
