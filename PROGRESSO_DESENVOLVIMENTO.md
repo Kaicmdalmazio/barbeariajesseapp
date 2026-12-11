@@ -1,6 +1,6 @@
 # Progresso do desenvolvimento — Jessé Barbearia
 
-Atualizado em 10/12/2026. Projeto Flutter existente na branch
+Atualizado em 11/12/2026. Projeto Flutter existente na branch
 `feat/continuacao-barbearia`.
 
 ## Funcionalidades presentes
@@ -85,6 +85,21 @@ Atualizado em 10/12/2026. Projeto Flutter existente na branch
   perfis; a conta descartável foi removida ao final.
 - Após a publicação, `flutter analyze --no-pub` terminou sem problemas e os
   dez testes de `flutter test --no-pub` passaram.
+- Cadastro e edição de perfil agora pedem celular brasileiro com DDD e 11
+  dígitos. A entrada aceita apenas números e limita o tamanho; a validação
+  também ocorre antes de criar a conta ou atualizar o perfil no Firebase.
+- O mapa interativo na tela Localização mostra o endereço informado da
+  Jessé Barbearia em Colatina, com marcador e atribuição ao OpenStreetMap.
+  O botão Como chegar abre a rota no Google Maps. O mapa usa internet; para
+  uso em grande escala será preciso revisar as condições do servidor de mapas.
+- O funcionamento informado é segunda a sexta das 8h30 às 19h e sábado das
+  8h30 às 14h. A agenda local oferece inícios espaçados pela duração total
+  dos serviços escolhidos, verifica o atendimento inteiro até o fechamento e
+  continua recusando sobreposição com reservas existentes. Esses horários
+  serão a base da futura agenda compartilhada.
+- O APK atualizado foi instalado no emulador e a tela Localização exibiu ruas,
+  marcador, endereço e horários. O plugin Android de cache do mapa foi incluído
+  no registrador nativo após a primeira execução mostrar o mapa sem blocos.
 
 ## Arquivos desta entrega
 
@@ -120,6 +135,15 @@ Atualizado em 10/12/2026. Projeto Flutter existente na branch
 - `android/app/src/main/AndroidManifest.xml`, `android/app/src/main/res/drawable-nodpi/logo_jesse_barbearia.png`
   e `android/app/src/main/res/drawable*/launch_background.xml`: ícone Android
   e fundo da abertura nativa.
+- `lib/core/celular.dart`, `lib/view/cadastro_screen.dart`,
+  `lib/view/editar_perfil_screen.dart` e `lib/service/auth_service.dart`:
+  validação do celular no cadastro e na edição do perfil.
+- `lib/view/localizacao_screen.dart`, `pubspec.yaml` e o registrador Android:
+  mapa interativo e horário real de funcionamento.
+- `lib/service/agenda_service.dart` e `lib/view/agendamento_screen.dart`:
+  grade por duração do atendimento e novos horários de abertura e fechamento.
+- `test/celular_test.dart` e `test/agendamento_test.dart`: validação do número,
+  grade por duração, funcionamento e conflitos de reserva.
 
 ## Etapas
 
