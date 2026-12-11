@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/services.dart';
+import '../core/celular.dart';
 import '../service/auth_service.dart';
 import 'home_screen.dart';
 
@@ -61,7 +63,7 @@ class _CadastroScreenState extends State<CadastroScreen> {
     try {
       final resultado = await AuthService.cadastrar(
         nome: _nomeController.text.trim(),
-        telefone: _telefoneController.text.trim(),
+        telefone: Celular.somenteDigitos(_telefoneController.text),
         email: _emailController.text.trim(),
         senha: _senhaController.text,
       );
@@ -170,25 +172,21 @@ class _CadastroScreenState extends State<CadastroScreen> {
                 const SizedBox(height: 20),
 
                 // TELEFONE
-                const Text('Telefone'),
+                const Text('Celular com DDD'),
                 const SizedBox(height: 8),
 
                 TextFormField(
                   controller: _telefoneController,
                   keyboardType: TextInputType.phone,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(11),
+                  ],
                   decoration: _decoracao(
-                    '(27) 99999-9999',
+                    '27999999999 (11 dígitos)',
                     Icons.phone_outlined,
                   ),
-                  validator: (valor) {
-                    final numeros = (valor ?? '').replaceAll(RegExp(r'\D'), '');
-
-                    if (numeros.length != 10 && numeros.length != 11) {
-                      return 'Informe um telefone com DDD';
-                    }
-
-                    return null;
-                  },
+                  validator: Celular.validar,
                 ),
 
                 const SizedBox(height: 20),

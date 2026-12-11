@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
+import '../core/celular.dart';
 
 enum ResultadoCadastro { completo, perfilPendente }
 
@@ -31,6 +32,8 @@ class AuthService {
     required String email,
     required String senha,
   }) async {
+    final erroCelular = Celular.validar(telefone);
+    if (erroCelular != null) throw ArgumentError(erroCelular);
     final resposta = await FirebaseAuth.instance.createUserWithEmailAndPassword(
       email: email,
       password: senha,
@@ -94,6 +97,8 @@ class AuthService {
     required String nome,
     required String telefone,
   }) async {
+    final erroCelular = Celular.validar(telefone);
+    if (erroCelular != null) throw ArgumentError(erroCelular);
     final usuarioAtual = usuario;
     if (usuarioAtual == null) throw StateError('Usuário não autenticado');
     final documento = FirebaseFirestore.instance
