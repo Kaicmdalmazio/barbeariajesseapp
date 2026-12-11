@@ -95,16 +95,16 @@ class AgendaService {
     return true;
   }
 
-  // Horários de EXEMPLO, ainda não confirmados com a barbearia:
-  // segunda a sexta 09:00-18:00; sábado 09:00-14:00; domingo fechado.
+  // Horários informados pela barbearia: dias úteis 08:30-19:00,
+  // sábado 08:30-14:00 e domingo fechado.
   static DateTime? _fechamento(DateTime dia) {
     if (dia.weekday == DateTime.sunday) return null;
-    final hora = dia.weekday == DateTime.saturday ? 14 : 18;
+    final hora = dia.weekday == DateTime.saturday ? 14 : 19;
     return DateTime(dia.year, dia.month, dia.day, hora);
   }
 
   static DateTime _abertura(DateTime dia) {
-    return DateTime(dia.year, dia.month, dia.day, 9);
+    return DateTime(dia.year, dia.month, dia.day, 8, 30);
   }
 
   // A coincidência ocorre quando os intervalos se sobrepõem:
@@ -145,7 +145,7 @@ class AgendaService {
     return !_temConflito(barbeiroId: barbeiroId, inicio: inicio, fim: fim);
   }
 
-  // Gera horários de 15 em 15 minutos, respeitando a duração total.
+  // O intervalo entre opções acompanha a duração dos serviços escolhidos.
   static List<DateTime> horariosDisponiveis({
     required DateTime data,
     required String barbeiroId,
@@ -165,7 +165,7 @@ class AgendaService {
       )) {
         horarios.add(inicio);
       }
-      inicio = inicio.add(const Duration(minutes: 15));
+      inicio = inicio.add(Duration(minutes: duracaoMinutos));
     }
 
     return horarios;
@@ -187,8 +187,16 @@ class AgendaService {
       (total, servico) => total + servico.duracaoMinutos,
     );
 
-    // Apenas inícios nos intervalos de 15 minutos oferecidos ao usuário.
-    if (inicio.minute % 15 != 0 || inicio.second != 0) return null;
+    // Aceita apenas os inícios que a grade desta seleção oferece.
+    final minutosDesdeAbertura = inicio.difference(_abertura(inicio)).inMinutes;
+    if (minutosDesdeAbertura < 0 ||
+        minutos <= 0 ||
+        minutosDesdeAbertura % minutos != 0 ||
+        inicio.second != 0 ||
+        inicio.millisecond != 0 ||
+        inicio.microsecond != 0) {
+      return null;
+    }
 
     if (!_horarioLivre(
       barbeiroId: barbeiro.id,

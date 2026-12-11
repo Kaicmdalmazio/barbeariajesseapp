@@ -327,8 +327,8 @@ class _AgendamentoScreenState extends State<AgendamentoScreen> {
         Text('Tempo necessário: ${_selecao.duracaoTotal} minutos'),
         const SizedBox(height: 16),
         const Text(
-          'Horários demonstrativos: segunda a sexta, 09h às 18h; '
-          'sábado, 09h às 14h. Domingo fechado.',
+          'Funcionamento: segunda a sexta, 8h30 às 19h; '
+          'sábado, 8h30 às 14h. Domingo fechado.',
           style: TextStyle(color: Colors.white70, fontSize: 13),
         ),
         const SizedBox(height: 20),
@@ -348,10 +348,11 @@ class _AgendamentoScreenState extends State<AgendamentoScreen> {
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Os horários são de 15 em 15 minutos. Só aparecem opções '
-            'que comportam o atendimento inteiro.',
-            style: TextStyle(color: Colors.grey),
+          Text(
+            'As opções têm intervalo de ${_selecao.duracaoTotal} minutos, '
+            'conforme os serviços escolhidos. Só aparecem horários que '
+            'comportam o atendimento inteiro.',
+            style: const TextStyle(color: Colors.grey),
           ),
           const SizedBox(height: 14),
           if (_carregandoHorarios)
