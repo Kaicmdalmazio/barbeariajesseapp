@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../model/agendamento_model.dart';
+import '../service/agenda_app_service.dart';
 import '../service/agenda_service.dart';
 import 'agendamento_screen.dart';
 
-// Enquanto a agenda compartilhada não estiver pronta, esta lista mostra
-// somente as reservas locais de demonstração da conta atual neste aparelho.
 class MeusAgendamentosScreen extends StatefulWidget {
   const MeusAgendamentosScreen({super.key});
 
@@ -21,6 +20,7 @@ class _MeusAgendamentosScreenState extends State<MeusAgendamentosScreen> {
   // false = próximas reservas; true = histórico (passadas ou canceladas).
   bool _mostrarHistorico = false;
   List<AgendamentoModel> _reservas = [];
+  List<AgendamentoModel> _reservasLocais = [];
   bool _carregando = true;
   String? _erro;
 
@@ -36,8 +36,16 @@ class _MeusAgendamentosScreenState extends State<MeusAgendamentosScreen> {
       _erro = null;
     });
     try {
-      final reservas = AgendaService.listarReservas();
-      if (mounted) setState(() => _reservas = reservas);
+      final locais = AgendaAppService.remotaAtiva
+          ? AgendaService.listarReservas()
+          : <AgendamentoModel>[];
+      if (mounted) setState(() => _reservasLocais = locais);
+      final reservas = await AgendaAppService.listarReservas();
+      if (mounted) {
+        setState(() {
+          _reservas = reservas;
+        });
+      }
     } catch (_) {
       if (mounted) {
         setState(() => _erro = 'Não foi possível carregar as reservas.');
@@ -73,6 +81,7 @@ class _MeusAgendamentosScreenState extends State<MeusAgendamentosScreen> {
   }
 
   Future<void> _cancelar(AgendamentoModel reserva) async {
+    final local = _reservasLocais.any((item) => item.id == reserva.id);
     final confirmado = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -80,7 +89,7 @@ class _MeusAgendamentosScreenState extends State<MeusAgendamentosScreen> {
         content: Text(
           'Deseja cancelar a reserva de ${_data(reserva.inicio)} '
           'às ${_hora(reserva.inicio)}, com ${reserva.barbeiro.nome}?\n\n'
-          'Esta ação é apenas uma simulação local.',
+          '${local || !AgendaAppService.remotaAtiva ? 'Esta reserva existe somente neste aparelho.' : 'O horário ficará disponível para outros clientes.'}',
         ),
         actions: [
           TextButton(
@@ -99,7 +108,9 @@ class _MeusAgendamentosScreenState extends State<MeusAgendamentosScreen> {
 
     bool cancelou;
     try {
-      cancelou = AgendaService.cancelar(reserva.id);
+      cancelou = local
+          ? AgendaService.cancelar(reserva.id)
+          : await AgendaAppService.cancelar(reserva.id);
       await _carregarReservas();
     } catch (_) {
       cancelou = false;
@@ -131,10 +142,16 @@ class _MeusAgendamentosScreenState extends State<MeusAgendamentosScreen> {
     );
   }
 
-  Widget _cardReserva(AgendamentoModel reserva, DateTime agora) {
+  Widget _cardReserva(
+    AgendamentoModel reserva,
+    DateTime agora, {
+    bool local = false,
+  }) {
     final futura = reserva.inicio.isAfter(agora);
     final podeCancelar = futura && !reserva.estaCancelado;
-    final statusTexto = reserva.estaCancelado
+    final statusTexto = local
+        ? 'Somente neste aparelho'
+        : reserva.estaCancelado
         ? 'Cancelado'
         : futura
         ? 'Confirmado'
@@ -180,6 +197,7 @@ class _MeusAgendamentosScreenState extends State<MeusAgendamentosScreen> {
               '(${reserva.duracaoMinutos} min)',
             ),
             _linha(Icons.person_outline, reserva.barbeiro.nome),
+            if (local) const _LocalAviso(),
             _linha(
               Icons.content_cut,
               reserva.servicos.map((s) => s.nome).join(', '),
@@ -315,6 +333,8 @@ class _MeusAgendamentosScreenState extends State<MeusAgendamentosScreen> {
                       Text(
                         _mostrarHistorico
                             ? 'Nenhuma reserva no histórico.'
+                            : AgendaAppService.remotaAtiva
+                            ? 'Você não possui reservas futuras na agenda compartilhada.'
                             : 'Você não possui reservas futuras nesta demonstração.',
                         textAlign: TextAlign.center,
                       ),
@@ -324,11 +344,24 @@ class _MeusAgendamentosScreenState extends State<MeusAgendamentosScreen> {
               )
             else
               for (final reserva in exibidas) _cardReserva(reserva, agora),
+            if (_reservasLocais.isNotEmpty) ...[
+              const SizedBox(height: 18),
+              const Text(
+                'Reservas antigas deste aparelho',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              for (final reserva in _reservasLocais)
+                _cardReserva(reserva, agora, local: true),
+            ],
             const SizedBox(height: 12),
             Text(
-              'Aviso: esta é uma agenda local de demonstração. Reservas antigas '
-              'sem conta vinculada não aparecem após o login. Outros aparelhos '
-              'ainda não compartilham horários.',
+              AgendaAppService.remotaAtiva
+                  ? 'As novas reservas são compartilhadas entre aparelhos. '
+                        'Reservas antigas deste aparelho não foram transferidas automaticamente.'
+                  : 'Aviso: esta é uma agenda local de demonstração. Reservas antigas '
+                        'sem conta vinculada não aparecem após o login. Outros aparelhos '
+                        'ainda não compartilham horários.',
               textAlign: TextAlign.center,
               style: const TextStyle(color: Colors.grey, fontSize: 12),
             ),
@@ -337,4 +370,17 @@ class _MeusAgendamentosScreenState extends State<MeusAgendamentosScreen> {
       ),
     );
   }
+}
+
+class _LocalAviso extends StatelessWidget {
+  const _LocalAviso();
+
+  @override
+  Widget build(BuildContext context) => const Padding(
+    padding: EdgeInsets.only(top: 8),
+    child: Text(
+      'Este horário não está confirmado na agenda compartilhada.',
+      style: TextStyle(color: Colors.orangeAccent, fontSize: 12),
+    ),
+  );
 }

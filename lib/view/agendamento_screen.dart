@@ -7,7 +7,7 @@ import '../controller/servico_controller.dart';
 import '../model/agendamento_model.dart';
 import '../model/barbeiro_model.dart';
 import '../model/servico_model.dart';
-import '../service/agenda_service.dart';
+import '../service/agenda_app_service.dart';
 
 class AgendamentoScreen extends StatefulWidget {
   const AgendamentoScreen({super.key});
@@ -120,7 +120,7 @@ class _AgendamentoScreenState extends State<AgendamentoScreen> {
       _horarios = [];
     });
     try {
-      final horarios = AgendaService.horariosDisponiveis(
+      final horarios = await AgendaAppService.horariosDisponiveis(
         data: data,
         barbeiroId: barbeiro.id,
         duracaoMinutos: _selecao.duracaoTotal,
@@ -165,7 +165,7 @@ class _AgendamentoScreenState extends State<AgendamentoScreen> {
     setState(() => _confirmando = true);
     AgendamentoModel? reserva;
     try {
-      reserva = AgendaService.confirmar(
+      reserva = await AgendaAppService.confirmar(
         barbeiro: barbeiro,
         servicos: _selecao.selecionados,
         inicio: horario,
@@ -435,7 +435,9 @@ class _AgendamentoScreenState extends State<AgendamentoScreen> {
         ),
         const SizedBox(height: 8),
         Text(
-          'Esta reserva de demonstração fica salva neste aparelho.',
+          AgendaAppService.remotaAtiva
+              ? 'Esta reserva está salva na agenda compartilhada.'
+              : 'Esta reserva de demonstração fica salva neste aparelho.',
           textAlign: TextAlign.center,
           style: const TextStyle(color: Colors.white70),
         ),

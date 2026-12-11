@@ -40,22 +40,32 @@ coloque chaves de conta de serviço ou credenciais administrativas no aplicativo
 
 - **Firebase Authentication**: cadastro, login, recuperação de senha e sessão
   implementados no Android. Falta validar os fluxos em um emulador com rede.
-- **Cloud Firestore**: perfis e catálogo de serviços e barbeiros cadastrados;
-  reservas e avaliações ainda não migradas. A Home carrega
+- **Cloud Firestore**: perfis e catálogo de serviços e barbeiros cadastrados.
+  O código de reservas compartilhadas está preparado, mas desativado até a
+  validação e publicação das regras de escrita. Avaliações ainda são locais.
+  A Home carrega
   `CatalogoService.buscar()` em segundo plano após a autenticação. Só aplica
   os dados se as duas coleções forem válidas; em caso de erro, mantém os dados
   locais.
 - **Security Rules**: cada cliente só lê seus dados; o papel administrativo
   precisa ser concedido por um ambiente privilegiado, nunca por um campo que o
   próprio cliente possa editar.
-- **Cloud Functions callable**: confirmar/cancelar reservas com validações no
-  servidor. A confirmação deve usar uma transação e documentos de ocupação
-  por barbeiro e intervalo de 15 minutos, para recusar disputas entre aparelhos.
+- **Agenda compartilhada**: `AgendaRemotaService` usa transações do Firestore
+  para consultar e atualizar um documento por barbeiro e dia. A transação
+  reavalia a disponibilidade antes de confirmar. A ocupação é registrada em
+  intervalos de cinco minutos para impedir sobreposição. O rascunho das regras
+  confere os intervalos, o horário, os serviços e o valor antes de aceitar a
+  transação. O rascunho está em
+  `tool/firestore_agenda.rules.draft` e ainda não foi publicado. A interface
+  só usa o modo remoto com `--dart-define=AGENDA_REMOTA=true`, depois da
+  validação das regras. Sem essa opção, mantém a agenda local atual.
 
-Cloud Functions exige o plano Blaze para implantação. Antes de ativá-lo,
-verifique o custo e configure alertas de orçamento no projeto. Sem Functions,
-será necessário desenhar e testar outra forma segura de reservar horários;
-uma consulta de disponibilidade feita só no telefone não impede conflitos.
+Cloud Functions exige o plano Blaze para implantação. O projeto permanece no
+Spark. Antes de ativar a agenda remota, o rascunho das regras precisa passar
+por compilação e testes de autorização, inclusive escrita forjada, reserva
+simultânea, intervalo sobreposto, cancelamento e preço alterado. Não publique
+o rascunho como regra de produção antes dessa validação. O cálculo de horário
+no rascunho usa o fuso de Colatina (UTC−3); rever se esse fuso mudar.
 
 ## Catálogo remoto publicado
 

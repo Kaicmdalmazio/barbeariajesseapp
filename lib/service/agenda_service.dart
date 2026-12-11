@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/agenda_regras.dart';
 import '../controller/barbeiro_controller.dart';
 import '../controller/servico_controller.dart';
 import '../model/agendamento_model.dart';
@@ -95,55 +96,12 @@ class AgendaService {
     return true;
   }
 
-  // Horários informados pela barbearia: dias úteis 08:30-19:00,
-  // sábado 08:30-14:00 e domingo fechado.
-  static DateTime? _fechamento(DateTime dia) {
-    if (dia.weekday == DateTime.sunday) return null;
-    final hora = dia.weekday == DateTime.saturday ? 14 : 19;
-    return DateTime(dia.year, dia.month, dia.day, hora);
-  }
-
-  static DateTime _abertura(DateTime dia) {
-    return DateTime(dia.year, dia.month, dia.day, 8, 30);
-  }
-
-  // A coincidência ocorre quando os intervalos se sobrepõem:
-  // novo início < fim existente E novo fim > início existente.
-  static bool _temConflito({
-    required String barbeiroId,
-    required DateTime inicio,
-    required DateTime fim,
-  }) {
-    return _reservas.any((reserva) {
-      return !reserva.estaCancelado &&
-          reserva.barbeiro.id == barbeiroId &&
-          inicio.isBefore(reserva.fim) &&
-          fim.isAfter(reserva.inicio);
-    });
-  }
-
-  static bool _horarioLivre({
-    required String barbeiroId,
-    required DateTime inicio,
-    required int duracaoMinutos,
-  }) {
-    if (duracaoMinutos <= 0) return false;
-
-    final fechamento = _fechamento(inicio);
-    if (fechamento == null) return false;
-
-    final fim = inicio.add(Duration(minutes: duracaoMinutos));
-    final agora = DateTime.now();
-
-    // Não aceita passado, horários antes da abertura ou depois do fechamento.
-    if (!inicio.isAfter(agora) ||
-        inicio.isBefore(_abertura(inicio)) ||
-        fim.isAfter(fechamento)) {
-      return false;
-    }
-
-    return !_temConflito(barbeiroId: barbeiroId, inicio: inicio, fim: fim);
-  }
+  static Iterable<IntervaloOcupado> _ocupacoes(String barbeiroId) => _reservas
+      .where(
+        (reserva) =>
+            reserva.barbeiro.id == barbeiroId && !reserva.estaCancelado,
+      )
+      .map((reserva) => IntervaloOcupado(reserva.inicio, reserva.fim));
 
   // O intervalo entre opções acompanha a duração dos serviços escolhidos.
   static List<DateTime> horariosDisponiveis({
@@ -151,24 +109,11 @@ class AgendaService {
     required String barbeiroId,
     required int duracaoMinutos,
   }) {
-    final fechamento = _fechamento(data);
-    if (fechamento == null || duracaoMinutos <= 0) return [];
-
-    final horarios = <DateTime>[];
-    var inicio = _abertura(data);
-
-    while (!inicio.add(Duration(minutes: duracaoMinutos)).isAfter(fechamento)) {
-      if (_horarioLivre(
-        barbeiroId: barbeiroId,
-        inicio: inicio,
-        duracaoMinutos: duracaoMinutos,
-      )) {
-        horarios.add(inicio);
-      }
-      inicio = inicio.add(Duration(minutes: duracaoMinutos));
-    }
-
-    return horarios;
+    return AgendaRegras.horariosDisponiveis(
+      data: data,
+      duracaoMinutos: duracaoMinutos,
+      ocupacoes: _ocupacoes(barbeiroId),
+    );
   }
 
   // Verifica novamente no momento da confirmação para não sobrepor reservas.
@@ -187,21 +132,10 @@ class AgendaService {
       (total, servico) => total + servico.duracaoMinutos,
     );
 
-    // Aceita apenas os inícios que a grade desta seleção oferece.
-    final minutosDesdeAbertura = inicio.difference(_abertura(inicio)).inMinutes;
-    if (minutosDesdeAbertura < 0 ||
-        minutos <= 0 ||
-        minutosDesdeAbertura % minutos != 0 ||
-        inicio.second != 0 ||
-        inicio.millisecond != 0 ||
-        inicio.microsecond != 0) {
-      return null;
-    }
-
-    if (!_horarioLivre(
-      barbeiroId: barbeiro.id,
+    if (!AgendaRegras.horarioLivre(
       inicio: inicio,
       duracaoMinutos: minutos,
+      ocupacoes: _ocupacoes(barbeiro.id),
     )) {
       return null;
     }

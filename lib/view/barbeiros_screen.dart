@@ -15,6 +15,19 @@ class _BarbeirosScreenState extends State<BarbeirosScreen> {
   static const Color dourado = Color(0xFFD9AB62);
   static const Color fundo = Color(0xFF171717);
   static const Color cartao = Color(0xFF292929);
+
+  @override
+  void initState() {
+    super.initState();
+    AvaliacaoService.atualizarReservas()
+        .then((_) {
+          if (mounted) setState(() {});
+        })
+        .catchError((Object _) {
+          // A tela de barbeiros continua disponível quando a agenda está offline.
+        });
+  }
+
   void _avisar(BuildContext context, String mensagem) {
     ScaffoldMessenger.of(
       context,
@@ -40,6 +53,7 @@ class _BarbeirosScreenState extends State<BarbeirosScreen> {
   Future<void> _avaliarBarbeiro(BarbeiroModel barbeiro) async {
     String? reservaId;
     try {
+      await AvaliacaoService.atualizarReservas();
       reservaId = AvaliacaoService.reservaPendente(barbeiro.id)?.id;
     } catch (_) {
       if (mounted) {

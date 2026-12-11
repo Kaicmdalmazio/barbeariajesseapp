@@ -152,7 +152,10 @@ Atualizado em 11/12/2026. Projeto Flutter existente na branch
    conta concluídos; persistência compartilhada e conclusão administrativa
    pendentes.
 3. Autenticação e persistência: integração Firebase em desenvolvimento.
-   A agenda compartilhada e autorização administrativa ainda não existem.
+   Cadastro, login, perfil e catálogo já usam Firebase. O serviço e as telas
+   estão preparados para a agenda compartilhada, mas ela permanece desativada
+   enquanto as regras de escrita não forem validadas e publicadas. O controle
+   de acesso administrativo ainda não está concluído.
 4. Painel do administrador: pendente.
 5. Gerenciamento de barbeiros: pendente.
 6. Gerenciamento de serviços: pendente.

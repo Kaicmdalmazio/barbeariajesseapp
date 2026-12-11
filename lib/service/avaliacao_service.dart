@@ -3,12 +3,33 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../model/agendamento_model.dart';
+import 'agenda_app_service.dart';
 import 'agenda_service.dart';
+import 'auth_service.dart';
 
 class AvaliacaoService {
   static const _chave = 'avaliacoes_v1';
   static SharedPreferences? _preferencias;
   static final Map<String, int> _notasPorReserva = {};
+  static List<AgendamentoModel> _reservasRemotas = [];
+  static String? _reservasDoUsuario;
+
+  static Future<void> atualizarReservas() async {
+    if (!AgendaAppService.remotaAtiva) return;
+    final usuarioId = AuthService.usuario?.uid;
+    _reservasRemotas = [];
+    _reservasDoUsuario = null;
+    final reservas = await AgendaAppService.listarReservas();
+    if (usuarioId == AuthService.usuario?.uid) {
+      _reservasRemotas = reservas;
+      _reservasDoUsuario = usuarioId;
+    }
+  }
+
+  static List<AgendamentoModel> _reservasParaAvaliacao() =>
+      AgendaAppService.remotaAtiva
+      ? (_reservasDoUsuario == AuthService.usuario?.uid ? _reservasRemotas : [])
+      : AgendaService.listarReservas();
 
   static Future<void> inicializar() async {
     _preferencias = await SharedPreferences.getInstance();
@@ -29,7 +50,7 @@ class AvaliacaoService {
 
   static AgendamentoModel? reservaPendente(String barbeiroId) {
     final agora = DateTime.now();
-    for (final reserva in AgendaService.listarReservas().reversed) {
+    for (final reserva in _reservasParaAvaliacao().reversed) {
       if (reserva.barbeiro.id == barbeiroId &&
           !reserva.estaCancelado &&
           !reserva.fim.isAfter(agora) &&
@@ -41,17 +62,21 @@ class AvaliacaoService {
   }
 
   static double? media(String barbeiroId) {
-    final ids = AgendaService.listarReservas()
+    final ids = _reservasParaAvaliacao()
         .where((reserva) => reserva.barbeiro.id == barbeiroId)
         .map((reserva) => reserva.id)
         .toSet();
-    final notas = ids.map((id) => _notasPorReserva[id]).whereType<int>().toList();
+    final notas = ids
+        .map((id) => _notasPorReserva[id])
+        .whereType<int>()
+        .toList();
     if (notas.isEmpty) return null;
     return notas.reduce((a, b) => a + b) / notas.length;
   }
 
   static Future<bool> registrar(AgendamentoModel reserva, int nota) async {
-    if (nota < 1 || nota > 5 ||
+    if (nota < 1 ||
+        nota > 5 ||
         reserva.estaCancelado ||
         reserva.fim.isAfter(DateTime.now()) ||
         _notasPorReserva.containsKey(reserva.id)) {
@@ -59,10 +84,12 @@ class AvaliacaoService {
     }
     _notasPorReserva[reserva.id] = nota;
     try {
-      final salva = await _preferencias?.setString(
-        _chave,
-        jsonEncode(_notasPorReserva),
-      ) ?? false;
+      final salva =
+          await _preferencias?.setString(
+            _chave,
+            jsonEncode(_notasPorReserva),
+          ) ??
+          false;
       if (salva) return true;
     } catch (_) {
       // Permite uma nova tentativa se o armazenamento local falhar.
