@@ -61,11 +61,16 @@ coloque chaves de conta de serviço ou credenciais administrativas no aplicativo
   validação das regras. Sem essa opção, mantém a agenda local atual.
 
 Cloud Functions exige o plano Blaze para implantação. O projeto permanece no
-Spark. Antes de ativar a agenda remota, o rascunho das regras precisa passar
-por compilação e testes de autorização, inclusive escrita forjada, reserva
-simultânea, intervalo sobreposto, cancelamento e preço alterado. Não publique
-o rascunho como regra de produção antes dessa validação. O cálculo de horário
-no rascunho usa o fuso de Colatina (UTC−3); rever se esse fuso mudar.
+Spark. Em 11/12/2026, o rascunho compilou no emulador local do Firestore. Os
+testes permitiram criar reserva e agenda na mesma transação, consultar a
+própria reserva e cancelar liberando os blocos. Recusaram a leitura por outro
+cliente, uma segunda reserva no mesmo horário e uma reserva gravada sem a
+agenda. Em duas transações simultâneas pelo mesmo horário, apenas uma venceu.
+`flutter test --no-pub` passou nos 16 testes, `flutter analyze --no-pub` não
+apontou problemas e o APK compilou com `--dart-define=AGENDA_REMOTA=true`.
+Ainda falta validar o fluxo no aplicativo contra as regras publicadas antes de
+distribuir o modo remoto aos clientes. O rascunho não foi publicado. O cálculo
+de horário no rascunho usa o fuso de Colatina (UTC−3); rever se esse fuso mudar.
 
 ## Catálogo remoto publicado
 

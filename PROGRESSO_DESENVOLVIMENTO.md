@@ -100,6 +100,16 @@ Atualizado em 11/12/2026. Projeto Flutter existente na branch
 - O APK atualizado foi instalado no emulador e a tela Localização exibiu ruas,
   marcador, endereço e horários. O plugin Android de cache do mapa foi incluído
   no registrador nativo após a primeira execução mostrar o mapa sem blocos.
+- A agenda remota foi testada no emulador local do Firestore com o rascunho de
+  `tool/firestore_agenda.rules.draft`: a transação de reserva com ocupação passou,
+  a reserva duplicada e a gravação isolada foram recusadas, e o cancelamento
+  liberou os blocos. Duas transações simultâneas pelo mesmo horário produziram
+  uma única reserva aceita. A leitura da própria reserva passou e a leitura por
+  outra conta foi negada. Nenhum dado foi gravado no projeto Firebase real.
+  Em 11/12/2026, os 16 testes Flutter passaram, a análise estática não apontou
+  problemas e o APK compilou com `--dart-define=AGENDA_REMOTA=true`. As regras
+  de escrita ainda não foram publicadas; o modo remoto continua desligado por
+  padrão. Os arquivos temporários do emulador foram removidos.
 
 ## Arquivos desta entrega
 
@@ -172,9 +182,11 @@ Atualizado em 11/12/2026. Projeto Flutter existente na branch
    verificados.
 2. Validar a sincronização do catálogo no emulador com uma sessão autenticada.
    Confirmar os números de WhatsApp quando houver.
-3. Implementar reserva/cancelamento atômicos no backend, vinculados ao usuário,
-   e testar duas contas disputando o mesmo horário. Cloud Functions exige plano
-   Blaze; avaliar custo antes de ativar. A agenda local permanece demonstração.
+3. Publicar o rascunho validado de regras de escrita no Firebase após a
+   confirmação necessária para ampliar as permissões. Depois, testar reserva,
+   disputa entre duas contas, histórico e cancelamento no aplicativo Android
+   com `--dart-define=AGENDA_REMOTA=true`; só então distribuir o modo remoto.
+   A agenda local permanece como demonstração até essa validação.
 4. Implementar papéis e painel administrativo com autorização no backend.
 
 Detalhes de configuração e limites estão em `FIREBASE_SETUP.md`.
