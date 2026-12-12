@@ -7,8 +7,10 @@ import '../core/agenda_slots.dart';
 import '../core/horario_barbearia.dart';
 import '../model/agendamento_model.dart';
 import '../model/barbeiro_model.dart';
+import '../model/funcionamento_model.dart';
 import '../model/servico_model.dart';
 import 'auth_service.dart';
+import 'funcionamento_service.dart';
 
 /// Agenda centralizada. Um documento por barbeiro e dia é lido e gravado na
 /// mesma transação para resolver disputas entre dois aparelhos.
@@ -48,9 +50,13 @@ class AgendaRemotaService {
     required int duracaoMinutos,
   }) async {
     _clienteId();
+    final funcionamento = await FuncionamentoService.buscar();
+    final faixaGeral = funcionamento.expediente(data);
+    if (faixaGeral == null) return [];
     final abertura =
         BarbeiroController.obterPorId(barbeiroId)?.horarios[data.weekday]?[0] ??
         510;
+    final inicio = abertura > faixaGeral[0] ? abertura : faixaGeral[0];
     final retrato = await _agenda(
       barbeiroId,
       data,
@@ -61,7 +67,8 @@ class AgendaRemotaService {
           duracaoMinutos: duracaoMinutos,
           ocupacoes: const [],
           agora: HorarioBarbearia.agora(),
-          aberturaMinutos: abertura,
+          aberturaMinutos: inicio,
+          fechamentoMinutos: faixaGeral[1],
         )
         .where(
           (inicio) => AgendaSlots.livres(
@@ -87,13 +94,23 @@ class AgendaRemotaService {
       0,
       (total, servico) => total + servico.duracaoMinutos,
     );
+    final funcionamento = await FuncionamentoService.buscar();
+    final faixaGeral = funcionamento.expediente(inicio);
+    if (faixaGeral == null || !funcionamento.permite(inicio, minutos)) {
+      return null;
+    }
     if (!barbeiro.trabalhaNoHorario(inicio, minutos)) return null;
+    final aberturaBarbeiro = barbeiro.horarios[inicio.weekday]?[0] ?? 510;
+    final aberturaEfetiva = aberturaBarbeiro > faixaGeral[0]
+        ? aberturaBarbeiro
+        : faixaGeral[0];
     if (!AgendaRegras.horarioLivre(
       inicio: inicio,
       duracaoMinutos: minutos,
       ocupacoes: const [],
       agora: HorarioBarbearia.agora(),
-      aberturaMinutos: barbeiro.horarios[inicio.weekday]?[0] ?? 510,
+      aberturaMinutos: aberturaEfetiva,
+      fechamentoMinutos: faixaGeral[1],
     )) {
       return null;
     }
@@ -108,6 +125,18 @@ class AgendaRemotaService {
 
     return _banco.runTransaction((transacao) async {
       final retrato = await transacao.get(agendaRef);
+      final funcionamentoAtual = FuncionamentoModel.interpretar(
+        (await transacao.get(
+          _banco.collection('configuracao').doc('funcionamento'),
+        )).data(),
+      );
+      final faixaAtual = funcionamentoAtual.expediente(inicio);
+      if (faixaAtual == null || !funcionamentoAtual.permite(inicio, minutos)) {
+        return null;
+      }
+      final aberturaAtual = aberturaBarbeiro > faixaAtual[0]
+          ? aberturaBarbeiro
+          : faixaAtual[0];
       final eventos = _eventos(retrato.data());
       final ocupados = _ocupados(retrato.data());
       if (!AgendaRegras.horarioLivre(
@@ -115,7 +144,8 @@ class AgendaRemotaService {
             duracaoMinutos: minutos,
             ocupacoes: const [],
             agora: HorarioBarbearia.agora(),
-            aberturaMinutos: barbeiro.horarios[inicio.weekday]?[0] ?? 510,
+            aberturaMinutos: aberturaAtual,
+            fechamentoMinutos: faixaAtual[1],
           ) ||
           !AgendaSlots.livres(ocupados, slots)) {
         return null;

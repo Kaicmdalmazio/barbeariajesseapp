@@ -364,8 +364,8 @@ class _AgendamentoScreenState extends State<AgendamentoScreen> {
         Text('Tempo necessário: ${_selecao.duracaoTotal} minutos'),
         const SizedBox(height: 16),
         const Text(
-          'Funcionamento: segunda a sexta, 8h30 às 19h; '
-          'sábado, 8h30 às 14h. Domingo fechado.',
+          'As vagas respeitam o funcionamento da barbearia, os feriados '
+          'e o expediente do profissional.',
           style: TextStyle(color: Colors.white70, fontSize: 13),
         ),
         const SizedBox(height: 20),

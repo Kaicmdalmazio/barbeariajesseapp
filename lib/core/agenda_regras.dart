@@ -23,12 +23,19 @@ class AgendaRegras {
           aberturaMinutos % 60,
         );
 
-  static DateTime? fechamento(DateTime dia) {
+  static DateTime? fechamento(DateTime dia, {int? fechamentoMinutos}) {
     if (dia.weekday == DateTime.sunday) return null;
-    final hora = dia.weekday == DateTime.saturday ? 14 : 19;
+    final minutos =
+        fechamentoMinutos ?? (dia.weekday == DateTime.saturday ? 840 : 1140);
     return dia.isUtc
-        ? DateTime.utc(dia.year, dia.month, dia.day, hora)
-        : DateTime(dia.year, dia.month, dia.day, hora);
+        ? DateTime.utc(
+            dia.year,
+            dia.month,
+            dia.day,
+            minutos ~/ 60,
+            minutos % 60,
+          )
+        : DateTime(dia.year, dia.month, dia.day, minutos ~/ 60, minutos % 60);
   }
 
   static bool inicioNaGrade(
@@ -54,6 +61,7 @@ class AgendaRegras {
     required Iterable<IntervaloOcupado> ocupacoes,
     DateTime? agora,
     int aberturaMinutos = 510,
+    int? fechamentoMinutos,
   }) {
     if (!inicioNaGrade(
       inicio,
@@ -62,7 +70,7 @@ class AgendaRegras {
     )) {
       return false;
     }
-    final fecha = fechamento(inicio);
+    final fecha = fechamento(inicio, fechamentoMinutos: fechamentoMinutos);
     if (fecha == null) return false;
     final fim = inicio.add(Duration(minutes: duracaoMinutos));
     if (!inicio.isAfter(agora ?? DateTime.now()) || fim.isAfter(fecha)) {
@@ -80,8 +88,9 @@ class AgendaRegras {
     required Iterable<IntervaloOcupado> ocupacoes,
     DateTime? agora,
     int aberturaMinutos = 510,
+    int? fechamentoMinutos,
   }) {
-    final fecha = fechamento(data);
+    final fecha = fechamento(data, fechamentoMinutos: fechamentoMinutos);
     if (fecha == null || duracaoMinutos <= 0) return [];
     final horarios = <DateTime>[];
     var inicio = abertura(data, aberturaMinutos: aberturaMinutos);
@@ -92,6 +101,7 @@ class AgendaRegras {
         ocupacoes: ocupacoes,
         agora: agora,
         aberturaMinutos: aberturaMinutos,
+        fechamentoMinutos: fechamentoMinutos,
       )) {
         horarios.add(inicio);
       }

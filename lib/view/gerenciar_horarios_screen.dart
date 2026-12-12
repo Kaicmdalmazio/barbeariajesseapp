@@ -6,6 +6,7 @@ import '../service/agenda_app_service.dart';
 import '../service/barbeiro_admin_service.dart';
 import '../service/catalogo_service.dart';
 import 'gerenciar_barbeiros_screen.dart';
+import 'gerenciar_funcionamento_screen.dart';
 
 class GerenciarHorariosScreen extends StatefulWidget {
   const GerenciarHorariosScreen({super.key});
@@ -199,6 +200,20 @@ class _GerenciarHorariosScreenState extends State<GerenciarHorariosScreen> {
                   'Mostra vagas livres da agenda compartilhada, considerando expediente, pausas, folgas, bloqueios e reservas.',
                 ),
                 const SizedBox(height: 20),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const GerenciarFuncionamentoScreen(),
+                      ),
+                    );
+                    if (mounted) _carregar();
+                  },
+                  icon: const Icon(Icons.storefront),
+                  label: const Text('Horários gerais e feriados'),
+                ),
+                const SizedBox(height: 12),
                 if (barbeiros.isEmpty && _erro == null)
                   const Text('Nenhum barbeiro ativo cadastrado.'),
                 if (barbeiros.isNotEmpty) ...[

@@ -3,6 +3,9 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../service/mapa_service.dart';
+import '../service/agenda_app_service.dart';
+import '../service/funcionamento_service.dart';
+import '../model/funcionamento_model.dart';
 
 class LocalizacaoScreen extends StatelessWidget {
   const LocalizacaoScreen({super.key});
@@ -15,9 +18,8 @@ class LocalizacaoScreen extends StatelessWidget {
       'R. Maria Augusta Salesse, 18 - Centro, Colatina - ES, 29700-320';
   static const LatLng _ponto = LatLng(-19.534214, -40.6303694);
 
-  static const String _segundaSexta = '8h30 às 19h';
-  static const String _sabado = '8h30 às 14h';
-  static const String _domingo = 'Fechado';
+  String _hora(int minuto) =>
+      '${(minuto ~/ 60).toString().padLeft(2, '0')}:${(minuto % 60).toString().padLeft(2, '0')}';
 
   // Exibe uma mensagem na tela.
   void _mostrarAviso(BuildContext context, String texto) {
@@ -269,15 +271,50 @@ class LocalizacaoScreen extends StatelessWidget {
 
                       const SizedBox(height: 16),
 
-                      _linhaHorario('Segunda a sexta', _segundaSexta),
-
-                      const Divider(),
-
-                      _linhaHorario('Sábado', _sabado),
-
-                      const Divider(),
-
-                      _linhaHorario('Domingo', _domingo),
+                      FutureBuilder<FuncionamentoModel>(
+                        future: AgendaAppService.remotaAtiva
+                            ? FuncionamentoService.buscar()
+                            : Future.value(const FuncionamentoModel()),
+                        builder: (context, estado) {
+                          if (estado.connectionState != ConnectionState.done) {
+                            return const Center(
+                              child: CircularProgressIndicator(),
+                            );
+                          }
+                          if (estado.hasError || estado.data == null) {
+                            return const Text(
+                              'Horários indisponíveis no momento.',
+                            );
+                          }
+                          final horarios = estado.data!.horarios;
+                          const dias = [
+                            'Segunda',
+                            'Terça',
+                            'Quarta',
+                            'Quinta',
+                            'Sexta',
+                            'Sábado',
+                          ];
+                          return Column(
+                            children: [
+                              for (var dia = 1; dia <= 6; dia++) ...[
+                                _linhaHorario(
+                                  dias[dia - 1],
+                                  horarios[dia] == null
+                                      ? 'Fechado'
+                                      : '${_hora(horarios[dia]![0])} às ${_hora(horarios[dia]![1])}',
+                                ),
+                                const Divider(),
+                              ],
+                              _linhaHorario('Domingo', 'Fechado'),
+                              if (estado.data!.feriados.isNotEmpty)
+                                const Text(
+                                  'Feriados cadastrados podem alterar o funcionamento.',
+                                ),
+                            ],
+                          );
+                        },
+                      ),
                     ],
                   ),
                 ),

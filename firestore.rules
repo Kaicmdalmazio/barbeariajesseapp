@@ -119,6 +119,35 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    match /configuracao/{id} {
+      allow get: if id == 'funcionamento' && request.auth != null;
+      allow list, delete: if false;
+      function faixaGeralValida(h, dia, limite) {
+        return !(dia in h) || (h[dia] is list && h[dia].size() == 2
+          && h[dia][0] is int && h[dia][1] is int
+          && h[dia][0] >= 510 && h[dia][0] < h[dia][1]
+          && h[dia][1] <= limite
+          && h[dia][0] % 5 == 0 && h[dia][1] % 5 == 0);
+      }
+      function valido() {
+        let d = request.resource.data;
+        return id == 'funcionamento'
+          && d.keys().hasOnly(['horarios', 'feriados'])
+          && d.keys().hasAll(['horarios', 'feriados'])
+          && d.horarios is map
+          && d.horarios.keys().hasOnly(['1', '2', '3', '4', '5', '6'])
+          && faixaGeralValida(d.horarios, '1', 1140)
+          && faixaGeralValida(d.horarios, '2', 1140)
+          && faixaGeralValida(d.horarios, '3', 1140)
+          && faixaGeralValida(d.horarios, '4', 1140)
+          && faixaGeralValida(d.horarios, '5', 1140)
+          && faixaGeralValida(d.horarios, '6', 840)
+          && d.feriados is list && d.feriados.size() <= 100
+          && d.feriados.toSet().size() == d.feriados.size();
+      }
+      allow create, update: if administrador() && valido();
+    }
+
     function reservaPath(id) {
       return /databases/$(database)/documents/reservas/$(id);
     }
@@ -187,6 +216,19 @@ service cloud.firestore {
           || inicio >= barbeiro.pausas[dia][1])
       );
     }
+    function funcionamentoGeral(d, local) {
+      let path = /databases/$(database)/documents/configuracao/funcionamento;
+      let dia = string(local.dayOfWeek());
+      let data = d.ano * 10000 + d.mes * 100 + d.dia;
+      let inicio = 510 + d.indiceInicial * 5;
+      let fim = inicio + d.quantidadeSlots * 5;
+      return !exists(path) || (
+        dia in get(path).data.horarios
+        && !get(path).data.feriados.hasAny([data])
+        && inicio >= get(path).data.horarios[dia][0]
+        && fim <= get(path).data.horarios[dia][1]
+      );
+    }
     function horarioValido(d) {
       let local = d.inicio - duration.value(3, 'h');
       let meiaNoite = timestamp.date(d.ano, d.mes, d.dia);
@@ -199,7 +241,8 @@ service cloud.firestore {
         && d.fim == d.inicio + duration.value(d.quantidadeSlots * 5, 'm')
         && d.inicio > request.time
         && d.slots == slotsEsperados(d.indiceInicial, d.quantidadeSlots)
-        && expedienteIndividual(d, local);
+        && expedienteIndividual(d, local)
+        && funcionamentoGeral(d, local);
     }
     function diaValido(d, id) {
       return d.keys().hasOnly(['barbeiroId', 'ano', 'mes', 'dia', 'ocupados', 'eventos'])

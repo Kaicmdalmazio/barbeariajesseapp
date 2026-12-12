@@ -133,6 +133,20 @@ Atualizado em 12/12/2026. Projeto Flutter existente na branch
 
 ## Arquivos desta entrega
 
+- `lib/model/funcionamento_model.dart`, `lib/service/funcionamento_service.dart`
+  e `lib/view/gerenciar_funcionamento_screen.dart`: edição do funcionamento
+  semanal e calendário de datas fechadas em `configuracao/funcionamento`.
+  O padrão mantém os horários informados pelo usuário; a edição permite
+  reduzi-los dentro da grade atual.
+- `lib/service/agenda_remota_service.dart`, `lib/core/agenda_regras.dart` e
+  `firestore.rules`: vagas e confirmação respeitam os horários gerais e
+  feriados. A regra do servidor está preparada e aguarda publicação.
+- `lib/view/gerenciar_horarios_screen.dart`, `lib/view/agendamento_screen.dart`
+  e `lib/view/localizacao_screen.dart`: acesso à configuração e textos que
+  acompanham os horários salvos. `test/funcionamento_test.dart` cobre feriado,
+  fechamento antecipado e horário padrão. Análise sem problemas, 26 testes
+  passaram e o APK de depuração compilou.
+
 - `lib/view/gerenciar_horarios_screen.dart`: painel de disponibilidade por
   barbeiro, data e duração, consultando a mesma agenda compartilhada do cliente.
   Mostra expediente e vagas livres e dá acesso à edição de expediente e bloqueios.
@@ -293,9 +307,12 @@ Atualizado em 12/12/2026. Projeto Flutter existente na branch
    folgas e bloqueios já podem ser editados. A nova tela administrativa mostra
    a disponibilidade da agenda compartilhada por barbeiro, data e duração.
    Também pode fechar um dia inteiro para todos os barbeiros atuais, desde que
-   não haja reservas. Ainda faltam horários globais configuráveis, um calendário
-   próprio de feriados e períodos de fechamento; barbeiros cadastrados após um
-   fechamento precisam receber essa folga individualmente.
+   não haja reservas. Horários gerais e calendário de datas fechadas foram
+   implementados no código; faltam publicação das regras e teste no emulador.
+   A grade atual limita abertura a 8h30 e fechamento a 19h nos dias úteis e
+   14h no sábado. Períodos fechados podem ser inseridos como datas individuais.
+   Fechamentos por folga coletiva não se aplicam a barbeiros cadastrados depois;
+   os feriados do calendário geral se aplicam também a eles.
 8. Gerenciamento de agendamentos: pendente.
 9. Revisão da interface: pendente.
 10. Testes e finalização: em andamento.
