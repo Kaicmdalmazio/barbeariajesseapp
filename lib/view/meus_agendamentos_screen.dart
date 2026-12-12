@@ -149,16 +149,19 @@ class _MeusAgendamentosScreenState extends State<MeusAgendamentosScreen> {
     bool local = false,
   }) {
     final futura = reserva.inicio.isAfter(agora);
-    final podeCancelar = futura && !reserva.estaCancelado;
+    final podeCancelar =
+        futura && reserva.status == StatusAgendamento.confirmado;
     final statusTexto = local
         ? 'Somente neste aparelho'
         : reserva.estaCancelado
         ? 'Cancelado'
+        : reserva.status == StatusAgendamento.concluido
+        ? 'Concluído'
         : futura
         ? 'Confirmado'
         : reserva.fim.isAfter(agora)
         ? 'Em andamento'
-        : 'Concluído';
+        : 'Atendimento passado';
 
     return Card(
       color: _cartao,

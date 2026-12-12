@@ -218,6 +218,8 @@ class AgendaRemotaService {
           precoTotal: (dados['precoTotal'] as num).toDouble(),
           status: dados['status'] == 'cancelado'
               ? StatusAgendamento.cancelado
+              : dados['status'] == 'concluido'
+              ? StatusAgendamento.concluido
               : StatusAgendamento.confirmado,
         ),
       );
@@ -225,14 +227,19 @@ class AgendaRemotaService {
     return reservas;
   }
 
-  static Future<bool> cancelar(String id) async {
+  static Future<bool> cancelar(String id, {bool comoAdmin = false}) async {
     final clienteId = _clienteId();
+    if (comoAdmin && await AuthService.papel() != PapelUsuario.administrador) {
+      throw StateError('Acesso restrito ao administrador.');
+    }
     final reservaRef = _banco.collection('reservas').doc(id);
     final retrato = await reservaRef.get(
       const GetOptions(source: Source.server),
     );
     final dados = retrato.data();
-    if (dados == null || dados['clienteId'] != clienteId) return false;
+    if (dados == null || (!comoAdmin && dados['clienteId'] != clienteId)) {
+      return false;
+    }
     final inicio = (dados['inicio'] as Timestamp).toDate().toLocal();
     final agendaRef = _banco
         .collection('agendas')
@@ -245,7 +252,7 @@ class AgendaRemotaService {
       final agendaAtual = await transacao.get(agendaRef);
       final atual = reservaAtual.data();
       if (atual == null ||
-          atual['clienteId'] != clienteId ||
+          (!comoAdmin && atual['clienteId'] != clienteId) ||
           atual['status'] != 'confirmado' ||
           atual['barbeiroId'] != dados['barbeiroId'] ||
           atual['ano'] != dados['ano'] ||

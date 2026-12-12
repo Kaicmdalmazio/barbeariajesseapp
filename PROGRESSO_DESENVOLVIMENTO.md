@@ -285,7 +285,8 @@ Atualizado em 12/12/2026. Projeto Flutter existente na branch
    Android. Falta validar uma reserva real pelo aplicativo e concluir o
    fluxo de reserva real pelo aplicativo. O papel administrativo está protegido
    por regra publicada. O painel foi validado no emulador após login.
-   Avaliações ainda são locais.
+   Avaliações remotas foram implementadas no código; aguardam publicação das
+   regras do Firestore e teste com um atendimento concluído.
 4. Painel do administrador: leitura implementada e regra publicada. A conta
    `magalhaeskaic7@gmail.com` recebeu o papel administrativo pelo Console.
    Após login no aplicativo Android, o painel abriu sem erro, exibiu 2
@@ -311,8 +312,10 @@ Atualizado em 12/12/2026. Projeto Flutter existente na branch
    os valores atuais. A tela voltou à lista e recarregou R$ 40,00, 20 minutos
    e status ativo do Firestore, sem erro. O emulador ainda tem uma instalação
    antiga com ícone Flutter; este teste usou o aplicativo com ícone do logotipo
-   Jessé Barbearia. Ainda faltam categorias, suporte a combos com componentes
-   e a regra de exclusão condicional prevista no planejamento original.
+   Jessé Barbearia. Categorias e combos com componentes foram implementados em
+   12/12/2026 e passaram em teste local. A exclusão física continua pendente:
+   serviços são desativados para preservar o histórico de reservas. As regras
+   para combos aguardam publicação no Firebase.
 7. Gerenciamento de horários: em andamento. Expediente individual, pausas,
    folgas e bloqueios já podem ser editados. A nova tela administrativa mostra
    a disponibilidade da agenda compartilhada por barbeiro, data e duração.
@@ -323,9 +326,16 @@ Atualizado em 12/12/2026. Projeto Flutter existente na branch
    14h no sábado. Períodos fechados podem ser inseridos como datas individuais.
    Fechamentos por folga coletiva não se aplicam a barbeiros cadastrados depois;
    os feriados do calendário geral se aplicam também a eles.
-8. Gerenciamento de agendamentos: pendente.
-9. Revisão da interface: pendente.
-10. Testes e finalização: em andamento.
+8. Gerenciamento de agendamentos: tela com lista e filtros de data, barbeiro
+   e status, dados do cliente, serviços, cancelamento futuro e conclusão após
+   o atendimento implementada em 12/12/2026. A lista foi aberta no emulador,
+   mas a leitura de perfis de outros clientes depende da regra em publicação.
+   Novas reservas já são confirmadas automaticamente na transação do servidor.
+9. Revisão da interface: navegação principal e ações sem destino revisadas;
+   telas novas ainda precisam de teste visual completo com dados reais.
+10. Testes e finalização: 27 testes e `flutter analyze --no-pub` passaram;
+    o APK foi compilado e instalado no emulador em 12/12/2026. Faltam testes
+    reais de avaliação concluída, fechamento de data e agenda entre aparelhos.
 
 ## Próximos passos
 
@@ -339,8 +349,10 @@ Atualizado em 12/12/2026. Projeto Flutter existente na branch
    conferir o horário liberado, o histórico e uma disputa entre duas contas em
    aparelhos distintos. Os testes de concorrência já passaram no emulador
    local do Firestore. Evitar ocupar horários reais sem combinar o teste.
-4. Completar categorias, combos e exclusão condicional de serviços; então avançar para
-   o gerenciamento administrativo de agendamentos. As regras atuais de
-   barbeiros e serviços estão publicadas.
+4. Publicar as regras preparadas para categorias, combos, gestão de reservas
+   e avaliações. Depois validar o painel administrativo e o fluxo de avaliação
+   no emulador.
+5. Definir um mecanismo transacional de contagem de uso antes de permitir
+   exclusão física de serviços sem histórico. Até lá, usar desativação.
 
 Detalhes de configuração e limites estão em `FIREBASE_SETUP.md`.

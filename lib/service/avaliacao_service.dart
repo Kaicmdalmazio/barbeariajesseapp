@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/horario_barbearia.dart';
@@ -12,6 +13,7 @@ class AvaliacaoService {
   static const _chave = 'avaliacoes_v1';
   static SharedPreferences? _preferencias;
   static final Map<String, int> _notasPorReserva = {};
+  static final Map<String, List<int>> _notasPorBarbeiro = {};
   static List<AgendamentoModel> _reservasRemotas = [];
   static String? _reservasDoUsuario;
 
@@ -21,9 +23,23 @@ class AvaliacaoService {
     _reservasRemotas = [];
     _reservasDoUsuario = null;
     final reservas = await AgendaAppService.listarReservas();
+    final avaliacoes = await FirebaseFirestore.instance
+        .collection('avaliacoes')
+        .get(const GetOptions(source: Source.server));
     if (usuarioId == AuthService.usuario?.uid) {
       _reservasRemotas = reservas;
       _reservasDoUsuario = usuarioId;
+      _notasPorReserva.clear();
+      _notasPorBarbeiro.clear();
+      for (final documento in avaliacoes.docs) {
+        final dados = documento.data();
+        final nota = dados['nota'];
+        final barbeiroId = dados['barbeiroId'];
+        if (nota is int && nota >= 1 && nota <= 5 && barbeiroId is String) {
+          _notasPorReserva[documento.id] = nota;
+          _notasPorBarbeiro.putIfAbsent(barbeiroId, () => []).add(nota);
+        }
+      }
     }
   }
 
@@ -56,6 +72,8 @@ class AvaliacaoService {
     for (final reserva in _reservasParaAvaliacao().reversed) {
       if (reserva.barbeiro.id == barbeiroId &&
           !reserva.estaCancelado &&
+          (!AgendaAppService.remotaAtiva ||
+              reserva.status == StatusAgendamento.concluido) &&
           !reserva.fim.isAfter(agora) &&
           !_notasPorReserva.containsKey(reserva.id)) {
         return reserva;
@@ -65,6 +83,12 @@ class AvaliacaoService {
   }
 
   static double? media(String barbeiroId) {
+    if (AgendaAppService.remotaAtiva) {
+      final notas = _notasPorBarbeiro[barbeiroId] ?? const <int>[];
+      return notas.isEmpty
+          ? null
+          : notas.reduce((a, b) => a + b) / notas.length;
+    }
     final ids = _reservasParaAvaliacao()
         .where((reserva) => reserva.barbeiro.id == barbeiroId)
         .map((reserva) => reserva.id)
@@ -84,9 +108,27 @@ class AvaliacaoService {
     if (nota < 1 ||
         nota > 5 ||
         reserva.estaCancelado ||
+        (AgendaAppService.remotaAtiva &&
+            reserva.status != StatusAgendamento.concluido) ||
         reserva.fim.isAfter(agora) ||
         _notasPorReserva.containsKey(reserva.id)) {
       return false;
+    }
+    if (AgendaAppService.remotaAtiva) {
+      final clienteId = AuthService.usuario?.uid;
+      if (clienteId == null || reserva.clienteId != clienteId) return false;
+      await FirebaseFirestore.instance
+          .collection('avaliacoes')
+          .doc(reserva.id)
+          .set({
+            'clienteId': clienteId,
+            'barbeiroId': reserva.barbeiro.id,
+            'nota': nota,
+            'criadoEm': FieldValue.serverTimestamp(),
+          });
+      _notasPorReserva[reserva.id] = nota;
+      _notasPorBarbeiro.putIfAbsent(reserva.barbeiro.id, () => []).add(nota);
+      return true;
     }
     _notasPorReserva[reserva.id] = nota;
     try {

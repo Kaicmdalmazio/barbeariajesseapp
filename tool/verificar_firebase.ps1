@@ -126,6 +126,29 @@ try {
         -not $funcionamento.fields.feriados.arrayValue) {
         throw 'O documento de funcionamento nao contem horarios e feriados.'
     }
+
+    $avaliacoesUrl = "$catalogoBase/avaliacoes"
+    $avaliacoesAnonimas = Invoke-WebRequest -Uri $avaliacoesUrl `
+        -SkipHttpErrorCheck
+    $avaliacoesAutenticadas = Invoke-WebRequest -Uri $avaliacoesUrl `
+        -Headers $headers -SkipHttpErrorCheck
+    $avaliacaoIndevida = @{
+        fields = @{
+            clienteId = @{ stringValue = $signup.localId }
+            barbeiroId = @{ stringValue = 'jesse' }
+            nota = @{ integerValue = '5' }
+            criadoEm = @{ timestampValue = [DateTime]::UtcNow.ToString('o') }
+        }
+    } | ConvertTo-Json -Depth 8 -Compress
+    $tentativaAvaliacao = Invoke-WebRequest -Method Patch `
+        -Uri "$avaliacoesUrl/reserva-inexistente" -Headers $headers `
+        -ContentType 'application/json' -Body $avaliacaoIndevida `
+        -SkipHttpErrorCheck
+    if ([int]$avaliacoesAnonimas.StatusCode -ne 403 -or
+        [int]$avaliacoesAutenticadas.StatusCode -ne 200 -or
+        [int]$tentativaAvaliacao.StatusCode -ne 403) {
+        throw 'As regras de avaliacao nao deram as respostas esperadas.'
+    }
     $passed = $true
 } catch {
     Write-Warning ('Verificacao Firebase falhou: ' + $_.Exception.Message)
@@ -150,4 +173,5 @@ Write-Output 'Firebase Auth: cadastro, login e envio de recuperacao OK.'
 Write-Output 'Firestore: isolamento de perfis e bloqueio de administrador OK.'
 Write-Output 'Firestore: catalogo completo, leitura autenticada e escrita bloqueada OK.'
 Write-Output 'Firestore: funcionamento lido com login, anonimo e escrita nao administrativa bloqueados.'
+Write-Output 'Firestore: avaliacoes lidas com login e cadastro sem atendimento concluido bloqueado.'
 Write-Output 'Conta descartavel removida.'

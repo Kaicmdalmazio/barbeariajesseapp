@@ -17,12 +17,50 @@ class _GerenciarServicosScreenState extends State<GerenciarServicosScreen> {
 
   void _atualizar() => setState(() => _catalogo = ServicoAdminService.listar());
 
-  Future<void> _editar(ServicoModel? servico) async {
+  Future<void> _editar(ServicoModel? servico, {bool combo = false}) async {
     final salvo = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(builder: (_) => _EditarServicoScreen(servico: servico)),
+      MaterialPageRoute(
+        builder: (_) =>
+            _EditarServicoScreen(servico: servico, criarCombo: combo),
+      ),
     );
     if (salvo == true) _atualizar();
+  }
+
+  Future<void> _arquivar(ServicoModel servico) async {
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Desativar serviço?'),
+        content: Text(
+          '${servico.nome} sairá dos novos agendamentos. O histórico será preservado.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Voltar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Desativar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmado != true) {
+      return;
+    }
+    try {
+      await ServicoAdminService.desativar(servico);
+      if (mounted) _atualizar();
+    } catch (erro) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Não foi possível desativar: $erro')),
+        );
+      }
+    }
   }
 
   @override
@@ -49,7 +87,10 @@ class _GerenciarServicosScreenState extends State<GerenciarServicosScreen> {
           );
         }
         final servicos = [...estado.data!.servicos]
-          ..sort((a, b) => a.nome.compareTo(b.nome));
+          ..sort((a, b) {
+            final categoria = a.categoria.compareTo(b.categoria);
+            return categoria != 0 ? categoria : a.nome.compareTo(b.nome);
+          });
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -58,9 +99,15 @@ class _GerenciarServicosScreenState extends State<GerenciarServicosScreen> {
               icon: const Icon(Icons.add),
               label: const Text('Cadastrar serviço'),
             ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () => _editar(null, combo: true),
+              icon: const Icon(Icons.layers),
+              label: const Text('Criar combo'),
+            ),
             const SizedBox(height: 12),
             const Text(
-              'Serviços novos precisam ser atribuídos a um barbeiro em Gerenciar barbeiros.',
+              'Serviços individuais novos precisam ser atribuídos a um barbeiro. Combos usam os profissionais dos componentes.',
             ),
             const SizedBox(height: 16),
             for (final servico in servicos)
@@ -69,13 +116,26 @@ class _GerenciarServicosScreenState extends State<GerenciarServicosScreen> {
                 child: ListTile(
                   title: Text(servico.nome),
                   subtitle: Text(
-                    '${servico.precoFormatado} • ${servico.duracaoMinutos} min • '
+                    '${servico.categoria} • ${servico.precoFormatado} • ${servico.duracaoMinutos} min • '
                     '${servico.ativo ? 'Ativo' : 'Inativo'}',
                   ),
-                  trailing: const Icon(Icons.edit, color: Color(0xFFD9AB62)),
-                  onTap: servico.idsComponentes.isEmpty
-                      ? () => _editar(servico)
-                      : null,
+                  trailing: PopupMenuButton<String>(
+                    onSelected: (valor) => valor == 'editar'
+                        ? _editar(servico)
+                        : _arquivar(servico),
+                    itemBuilder: (_) => [
+                      const PopupMenuItem(
+                        value: 'editar',
+                        child: Text('Editar'),
+                      ),
+                      if (servico.ativo)
+                        const PopupMenuItem(
+                          value: 'arquivar',
+                          child: Text('Desativar'),
+                        ),
+                    ],
+                  ),
+                  onTap: () => _editar(servico),
                 ),
               ),
           ],
@@ -87,8 +147,9 @@ class _GerenciarServicosScreenState extends State<GerenciarServicosScreen> {
 
 class _EditarServicoScreen extends StatefulWidget {
   final ServicoModel? servico;
+  final bool criarCombo;
 
-  const _EditarServicoScreen({required this.servico});
+  const _EditarServicoScreen({required this.servico, required this.criarCombo});
 
   @override
   State<_EditarServicoScreen> createState() => _EditarServicoScreenState();
@@ -109,6 +170,12 @@ class _EditarServicoScreenState extends State<_EditarServicoScreen> {
   late final _duracao = TextEditingController(
     text: widget.servico?.duracao ?? '',
   );
+  late final _categoria = TextEditingController(
+    text: widget.servico?.categoria ?? (widget.criarCombo ? 'Combos' : 'Geral'),
+  );
+  late final Set<String> _componentes =
+      widget.servico?.idsComponentes.toSet() ?? {};
+  late final Future<CatalogoDados> _catalogo = CatalogoService.buscar();
   late bool _ativo = widget.servico?.ativo ?? true;
   bool _salvando = false;
 
@@ -119,11 +186,20 @@ class _EditarServicoScreenState extends State<_EditarServicoScreen> {
     _preco.dispose();
     _minutos.dispose();
     _duracao.dispose();
+    _categoria.dispose();
     super.dispose();
   }
 
   Future<void> _salvar() async {
     if (!_formulario.currentState!.validate()) return;
+    if (widget.criarCombo && _componentes.length < 2) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Selecione ao menos dois serviços para o combo.'),
+        ),
+      );
+      return;
+    }
     setState(() => _salvando = true);
     try {
       await ServicoAdminService.salvar(
@@ -134,6 +210,8 @@ class _EditarServicoScreenState extends State<_EditarServicoScreen> {
         duracao: _duracao.text,
         duracaoMinutos: _minutos.text,
         ativo: _ativo,
+        categoria: _categoria.text,
+        idsComponentes: _componentes.toList(),
       );
       if (mounted) Navigator.pop(context, true);
     } catch (erro) {
@@ -150,7 +228,11 @@ class _EditarServicoScreenState extends State<_EditarServicoScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: Text(widget.servico == null ? 'Novo serviço' : 'Editar serviço'),
+      title: Text(
+        widget.servico == null
+            ? (widget.criarCombo ? 'Novo combo' : 'Novo serviço')
+            : 'Editar serviço',
+      ),
     ),
     body: Form(
       key: _formulario,
@@ -170,6 +252,49 @@ class _EditarServicoScreenState extends State<_EditarServicoScreen> {
             maxLength: 500,
             maxLines: 2,
             decoration: const InputDecoration(labelText: 'Descrição'),
+          ),
+          TextFormField(
+            controller: _categoria,
+            maxLength: 50,
+            decoration: const InputDecoration(labelText: 'Categoria'),
+            validator: (valor) => valor == null || valor.trim().isEmpty
+                ? 'Informe a categoria.'
+                : null,
+          ),
+          FutureBuilder<CatalogoDados>(
+            future: _catalogo,
+            builder: (context, estado) {
+              if (!estado.hasData) return const SizedBox.shrink();
+              final basicos = estado.data!.servicos.where(
+                (item) =>
+                    item.ativo &&
+                    item.idsComponentes.isEmpty &&
+                    item.id != widget.servico?.id,
+              );
+              return ExpansionTile(
+                initiallyExpanded: widget.criarCombo || _componentes.isNotEmpty,
+                title: const Text('Componentes do combo'),
+                subtitle: Text(
+                  _componentes.isEmpty
+                      ? 'Sem componentes: serviço individual'
+                      : '${_componentes.length} serviços selecionados',
+                ),
+                children: [
+                  for (final item in basicos)
+                    CheckboxListTile(
+                      title: Text(item.nome),
+                      value: _componentes.contains(item.id),
+                      onChanged: (marcado) => setState(() {
+                        if (marcado == true) {
+                          _componentes.add(item.id);
+                        } else {
+                          _componentes.remove(item.id);
+                        }
+                      }),
+                    ),
+                ],
+              );
+            },
           ),
           TextFormField(
             controller: _preco,

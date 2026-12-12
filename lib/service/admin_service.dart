@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../core/horario_barbearia.dart';
+import 'agenda_remota_service.dart';
 import 'auth_service.dart';
 
 class ProximoAtendimento {
@@ -27,6 +28,65 @@ class ResumoAdmin {
 }
 
 class AdminService {
+  static Future<List<ReservaAdmin>> listarReservas() async {
+    if (await AuthService.papel() != PapelUsuario.administrador) {
+      throw StateError('Acesso restrito ao administrador.');
+    }
+    final banco = FirebaseFirestore.instance;
+    final retrato = await banco
+        .collection('reservas')
+        .get(const GetOptions(source: Source.server));
+    final ids = retrato.docs
+        .map((doc) => doc.data()['clienteId'])
+        .whereType<String>()
+        .toSet();
+    final perfis = <String, Map<String, dynamic>>{};
+    await Future.wait(
+      ids.map((id) async {
+        final perfil = await banco
+            .collection('perfis')
+            .doc(id)
+            .get(const GetOptions(source: Source.server));
+        if (perfil.data() != null) perfis[id] = perfil.data()!;
+      }),
+    );
+    final lista = retrato.docs
+        .map(
+          (doc) => ReservaAdmin(
+            id: doc.id,
+            dados: doc.data(),
+            perfil: perfis[doc.data()['clienteId']] ?? const {},
+          ),
+        )
+        .toList();
+    lista.sort((a, b) => b.inicio.compareTo(a.inicio));
+    return lista;
+  }
+
+  static Future<bool> cancelarReserva(String id) =>
+      AgendaRemotaService.cancelar(id, comoAdmin: true);
+
+  static Future<bool> concluirReserva(String id) async {
+    if (await AuthService.papel() != PapelUsuario.administrador) {
+      throw StateError('Acesso restrito ao administrador.');
+    }
+    final referencia = FirebaseFirestore.instance
+        .collection('reservas')
+        .doc(id);
+    return FirebaseFirestore.instance.runTransaction((transacao) async {
+      final retrato = await transacao.get(referencia);
+      final dados = retrato.data();
+      if (dados == null ||
+          dados['status'] != 'confirmado' ||
+          dados['fim'] is! Timestamp ||
+          (dados['fim'] as Timestamp).toDate().isAfter(DateTime.now())) {
+        return false;
+      }
+      transacao.update(referencia, {'status': 'concluido'});
+      return true;
+    });
+  }
+
   static Future<ResumoAdmin> resumo() async {
     if (await AuthService.papel() != PapelUsuario.administrador) {
       throw StateError('Acesso restrito ao administrador.');
@@ -85,4 +145,32 @@ class AdminService {
       proximos: proximos.take(5).toList(),
     );
   }
+}
+
+class ReservaAdmin {
+  final String id;
+  final Map<String, dynamic> dados;
+  final Map<String, dynamic> perfil;
+
+  const ReservaAdmin({
+    required this.id,
+    required this.dados,
+    required this.perfil,
+  });
+
+  DateTime get inicio =>
+      HorarioBarbearia.horario((dados['inicio'] as Timestamp).toDate());
+  DateTime get fim =>
+      HorarioBarbearia.horario((dados['fim'] as Timestamp).toDate());
+  String get barbeiroId => dados['barbeiroId'] as String? ?? '';
+  String get status => dados['status'] as String? ?? '';
+  String get cliente =>
+      perfil['nome'] as String? ??
+      perfil['email'] as String? ??
+      'Cliente sem perfil';
+  String get telefone => perfil['telefone'] as String? ?? '';
+  List<String> get servicoIds =>
+      (dados['servicoIds'] as List<dynamic>? ?? const [])
+          .whereType<String>()
+          .toList();
 }

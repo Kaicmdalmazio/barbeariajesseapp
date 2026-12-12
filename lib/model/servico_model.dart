@@ -6,6 +6,7 @@ class ServicoModel {
   final String duracao; // Texto exibido na tela Serviços.
   final int duracaoMinutos; // Tempo usado na reserva.
   final List<String> idsComponentes; // Serviços que formam um combo.
+  final String categoria;
   final bool ativo;
 
   const ServicoModel({
@@ -16,6 +17,7 @@ class ServicoModel {
     required this.duracao,
     required this.duracaoMinutos,
     this.idsComponentes = const [],
+    this.categoria = 'Geral',
     this.ativo = true,
   });
 

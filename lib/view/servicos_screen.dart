@@ -86,6 +86,14 @@ class _ServicosScreenState extends State<ServicosScreen> {
               style: const TextStyle(color: Colors.white70, fontSize: 14),
             ),
 
+            if (servico.idsComponentes.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Inclui: ${servico.idsComponentes.map((id) => ServicoController.obterPorId(id)?.nome ?? id).join(', ')}',
+                style: const TextStyle(color: Colors.white70, fontSize: 13),
+              ),
+            ],
+
             const SizedBox(height: 14),
 
             Row(
@@ -108,6 +116,11 @@ class _ServicosScreenState extends State<ServicosScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final ordenados = [..._servicos]
+      ..sort((a, b) {
+        final grupo = a.categoria.compareTo(b.categoria);
+        return grupo != 0 ? grupo : a.nome.compareTo(b.nome);
+      });
     // Busca os serviços através do Controller.
     return Scaffold(
       backgroundColor: fundo,
@@ -145,7 +158,28 @@ class _ServicosScreenState extends State<ServicosScreen> {
               const SizedBox(height: 25),
 
               // Gera automaticamente um cartão para cada serviço.
-              ..._servicos.map((servico) => _cardServico(servico)),
+              ...ordenados.map(
+                (servico) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (ordenados.indexOf(servico) == 0 ||
+                        ordenados[ordenados.indexOf(servico) - 1].categoria !=
+                            servico.categoria)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Text(
+                          servico.categoria,
+                          style: const TextStyle(
+                            color: dourado,
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    _cardServico(servico),
+                  ],
+                ),
+              ),
 
               const SizedBox(height: 15),
 

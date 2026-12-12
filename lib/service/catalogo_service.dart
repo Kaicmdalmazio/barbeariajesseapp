@@ -62,6 +62,11 @@ class CatalogoService {
         duracao: dados['duracao'] as String,
         duracaoMinutos: minutos,
         idsComponentes: _strings(dados['idsComponentes']),
+        categoria:
+            dados['categoria'] is String &&
+                (dados['categoria'] as String).trim().isNotEmpty
+            ? dados['categoria'] as String
+            : 'Geral',
         ativo: dados['ativo'] == true,
       );
     }).toList();
@@ -69,6 +74,18 @@ class CatalogoService {
     for (final servico in listaServicos) {
       if (!idsServicos.containsAll(servico.idsComponentes)) {
         throw FormatException('Combo inválido: ${servico.id}');
+      }
+      if (servico.idsComponentes.isNotEmpty &&
+          (servico.idsComponentes.length < 2 ||
+              servico.idsComponentes.length > 4 ||
+              servico.idsComponentes.toSet().length !=
+                  servico.idsComponentes.length ||
+              listaServicos.any(
+                (item) =>
+                    servico.idsComponentes.contains(item.id) &&
+                    item.idsComponentes.isNotEmpty,
+              ))) {
+        throw FormatException('Componentes inválidos: ${servico.id}');
       }
     }
     final listaBarbeiros = barbeiros.entries.map((entrada) {

@@ -1,8 +1,7 @@
 import 'barbeiro_model.dart';
 import 'servico_model.dart';
 
-// Um registro pode ser confirmado ou cancelado (protótipo local).
-enum StatusAgendamento { confirmado, cancelado }
+enum StatusAgendamento { confirmado, cancelado, concluido }
 
 class AgendamentoModel {
   final String id;

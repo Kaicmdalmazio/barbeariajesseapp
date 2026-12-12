@@ -19,10 +19,24 @@ class ServicoAdminService {
     required String duracao,
     required String duracaoMinutos,
     required bool ativo,
+    String categoria = 'Geral',
+    List<String> idsComponentes = const [],
   }) {
     final nomeLimpo = nome.trim();
     final descricaoLimpa = descricao.trim();
     final duracaoLimpa = duracao.trim();
+    final categoriaLimpa = categoria.trim();
+    if (categoriaLimpa.isEmpty || categoriaLimpa.length > 50) {
+      throw ArgumentError('Informe uma categoria com até 50 caracteres.');
+    }
+    if (idsComponentes.isNotEmpty &&
+        (idsComponentes.length < 2 ||
+            idsComponentes.length > 4 ||
+            idsComponentes.toSet().length != idsComponentes.length)) {
+      throw ArgumentError(
+        'Selecione de 2 a 4 serviços diferentes para o combo.',
+      );
+    }
     final precoLimpo = preco.trim().replaceAll('R\$', '').replaceAll(' ', '');
     final partes = precoLimpo.split(',');
     if (partes.length > 2 ||
@@ -57,7 +71,8 @@ class ServicoAdminService {
       'preco': totalCentavos / 100,
       'duracao': duracaoLimpa,
       'duracaoMinutos': minutos,
-      'idsComponentes': <String>[],
+      'idsComponentes': idsComponentes,
+      'categoria': categoriaLimpa,
       'ativo': ativo,
     };
   }
@@ -70,10 +85,33 @@ class ServicoAdminService {
     required String duracao,
     required String duracaoMinutos,
     required bool ativo,
+    String categoria = 'Geral',
+    List<String> idsComponentes = const [],
   }) async {
     await _exigirAdministrador();
-    if (atual != null && atual.idsComponentes.isNotEmpty) {
-      throw StateError('A edição de combos ainda não está disponível.');
+    if (atual != null && atual.ativo && !ativo) {
+      final catalogo = await CatalogoService.buscar();
+      if (catalogo.servicos.any(
+        (item) => item.ativo && item.idsComponentes.contains(atual.id),
+      )) {
+        throw StateError(
+          'Desative primeiro os combos que incluem este serviço.',
+        );
+      }
+    }
+    if (idsComponentes.isNotEmpty) {
+      final catalogo = await CatalogoService.buscar();
+      final componentes = catalogo.servicos
+          .where((item) => idsComponentes.contains(item.id))
+          .toList();
+      if (componentes.length != idsComponentes.length ||
+          componentes.any(
+            (item) => !item.ativo || item.idsComponentes.isNotEmpty,
+          )) {
+        throw ArgumentError(
+          'O combo deve conter apenas serviços básicos ativos.',
+        );
+      }
     }
     final dados = prepararDados(
       nome: nome,
@@ -82,6 +120,8 @@ class ServicoAdminService {
       duracao: duracao,
       duracaoMinutos: duracaoMinutos,
       ativo: ativo,
+      categoria: categoria,
+      idsComponentes: idsComponentes,
     );
     final referencia = FirebaseFirestore.instance.collection('servicos');
     if (atual == null) {
@@ -89,6 +129,21 @@ class ServicoAdminService {
     } else {
       await referencia.doc(atual.id).update(dados);
     }
+  }
+
+  static Future<void> desativar(ServicoModel servico) async {
+    await _exigirAdministrador();
+    final catalogo = await CatalogoService.buscar();
+    if (catalogo.servicos.any(
+      (item) => item.ativo && item.idsComponentes.contains(servico.id),
+    )) {
+      throw StateError('Desative primeiro os combos que incluem este serviço.');
+    }
+    // Preserva o documento para que reservas antigas continuem legíveis.
+    await FirebaseFirestore.instance
+        .collection('servicos')
+        .doc(servico.id)
+        .update({'ativo': false});
   }
 
   static Future<void> _exigirAdministrador() async {

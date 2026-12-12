@@ -4,6 +4,7 @@ import '../controller/barbeiro_controller.dart';
 import '../service/admin_service.dart';
 import '../service/auth_service.dart';
 import 'gerenciar_barbeiros_screen.dart';
+import 'gerenciar_agendamentos_screen.dart';
 import 'gerenciar_horarios_screen.dart';
 import 'gerenciar_servicos_screen.dart';
 import 'login_screen.dart';
@@ -121,6 +122,26 @@ class _AdminScreenState extends State<AdminScreen> {
               _indicador('Cancelados', resumo.cancelados),
               _indicador('Barbeiros ativos', resumo.barbeirosAtivos),
               const SizedBox(height: 16),
+              Card(
+                color: const Color(0xFF292929),
+                child: ListTile(
+                  leading: const Icon(Icons.event_note, color: _dourado),
+                  title: const Text('Gerenciar agendamentos'),
+                  subtitle: const Text(
+                    'Filtrar, cancelar e concluir atendimentos',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () async {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const GerenciarAgendamentosScreen(),
+                      ),
+                    );
+                    if (mounted) _atualizar();
+                  },
+                ),
+              ),
               Card(
                 color: const Color(0xFF292929),
                 child: ListTile(

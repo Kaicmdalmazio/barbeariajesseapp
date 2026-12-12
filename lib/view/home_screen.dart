@@ -47,13 +47,6 @@ class _HomeScreenState extends State<HomeScreen> {
   static const Color _fundo = Color(0xFF171717);
   static const Color _cartao = Color(0xFF292929);
 
-  // Exibe mensagens para funcionalidades ainda não implementadas.
-  void _avisar(BuildContext context, String funcionalidade) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('$funcionalidade será implementado em breve.')),
-    );
-  }
-
   // Abre a tela de perfil.
   void _abrirPerfil(BuildContext context) {
     Navigator.push(
@@ -99,11 +92,11 @@ class _HomeScreenState extends State<HomeScreen> {
     BuildContext context,
     IconData icone,
     String titulo, {
-    VoidCallback? aoClicar,
+    required VoidCallback aoClicar,
   }) {
     return Expanded(
       child: InkWell(
-        onTap: aoClicar ?? () => _avisar(context, titulo),
+        onTap: aoClicar,
         borderRadius: BorderRadius.circular(12),
         child: Container(
           height: 92,
