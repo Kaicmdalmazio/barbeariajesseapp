@@ -98,6 +98,11 @@ class CatalogoService {
         avaliacao: (dados['avaliacao'] as num?)?.toDouble() ?? 0,
         idsServicos: ids,
         ativo: dados['ativo'] == true,
+        horarios: _faixas(dados['horarios'], BarbeiroModel.horarioPadrao),
+        pausas: _faixas(dados['pausas'], const {}),
+        folgas: dados['folgas'] == null
+            ? const {}
+            : _inteiros(dados['folgas']).toSet(),
       );
     }).toList();
     return CatalogoDados(servicos: listaServicos, barbeiros: listaBarbeiros);
@@ -108,6 +113,38 @@ class CatalogoService {
       throw const FormatException('Lista de IDs inválida');
     }
     return valor.cast<String>();
+  }
+
+  static List<int> _inteiros(Object? valor) {
+    if (valor is! List || valor.any((item) => item is! int)) {
+      throw const FormatException('Lista de datas inválida');
+    }
+    return valor.cast<int>();
+  }
+
+  static Map<int, List<int>> _faixas(
+    Object? valor,
+    Map<int, List<int>> padrao,
+  ) {
+    if (valor == null) return padrao;
+    if (valor is! Map) throw const FormatException('Horários inválidos');
+    final resultado = <int, List<int>>{};
+    for (final entrada in valor.entries) {
+      final dia = int.tryParse(entrada.key.toString());
+      final faixa = entrada.value;
+      if (dia == null ||
+          dia < 1 ||
+          dia > 6 ||
+          faixa is! List ||
+          faixa.length != 2 ||
+          faixa[0] is! int ||
+          faixa[1] is! int ||
+          faixa[0] >= faixa[1]) {
+        throw const FormatException('Faixa de horário inválida');
+      }
+      resultado[dia] = faixa.cast<int>();
+    }
+    return resultado;
   }
 
   static void aplicar(CatalogoDados catalogo) {

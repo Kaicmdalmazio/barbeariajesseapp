@@ -102,4 +102,53 @@ void main() {
     expect(BarbeiroController.listarBarbeiros(), isEmpty);
     expect(BarbeiroController.obterPorId('jesse')?.nome, 'Jessé');
   });
+
+  test('horário individual do Firestore altera a disponibilidade', () {
+    final catalogo = CatalogoService.interpretar(
+      servicos: {
+        'corte': {
+          'nome': 'Corte',
+          'descricao': 'Corte de cabelo',
+          'preco': 45,
+          'duracao': '40 minutos',
+          'duracaoMinutos': 40,
+          'idsComponentes': <String>[],
+          'ativo': true,
+        },
+      },
+      barbeiros: {
+        'jesse': {
+          'nome': 'Jessé',
+          'especialidade': 'Barbeiro',
+          'descricao': '',
+          'telefone': '',
+          'whatsapp': '',
+          'fotoUrl': '',
+          'avaliacao': 0,
+          'idsServicos': ['corte'],
+          'ativo': true,
+          'horarios': {
+            '1': [600, 1080],
+          },
+          'pausas': {
+            '1': [720, 780],
+          },
+          'folgas': [20261221],
+        },
+      },
+    );
+    final barbeiro = catalogo.barbeiros.single;
+    expect(
+      barbeiro.trabalhaNoHorario(DateTime.utc(2026, 12, 14, 10), 40),
+      isTrue,
+    );
+    expect(
+      barbeiro.trabalhaNoHorario(DateTime.utc(2026, 12, 14, 9), 40),
+      isFalse,
+    );
+    expect(
+      barbeiro.trabalhaNoHorario(DateTime.utc(2026, 12, 21, 10), 40),
+      isFalse,
+    );
+  });
 }

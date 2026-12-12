@@ -11,6 +11,18 @@ class BarbeiroModel {
   final double avaliacao;
   final Set<String> idsServicos;
   final bool ativo;
+  final Map<int, List<int>> horarios;
+  final Map<int, List<int>> pausas;
+  final Set<int> folgas;
+
+  static const Map<int, List<int>> horarioPadrao = {
+    1: [510, 1140],
+    2: [510, 1140],
+    3: [510, 1140],
+    4: [510, 1140],
+    5: [510, 1140],
+    6: [510, 840],
+  };
 
   const BarbeiroModel({
     required this.id,
@@ -23,7 +35,27 @@ class BarbeiroModel {
     required this.avaliacao,
     required this.idsServicos,
     this.ativo = true,
+    this.horarios = horarioPadrao,
+    this.pausas = const {},
+    this.folgas = const {},
   });
+
+  static int codigoData(DateTime dia) =>
+      dia.year * 10000 + dia.month * 100 + dia.day;
+
+  bool trabalhaNoHorario(DateTime inicio, int duracaoMinutos) {
+    final faixa = horarios[inicio.weekday];
+    if (!ativo || faixa == null || folgas.contains(codigoData(inicio))) {
+      return false;
+    }
+    final minutoInicial = inicio.hour * 60 + inicio.minute;
+    final minutoFinal = minutoInicial + duracaoMinutos;
+    if (minutoInicial < faixa[0] || minutoFinal > faixa[1]) return false;
+    final pausa = pausas[inicio.weekday];
+    return pausa == null ||
+        minutoFinal <= pausa[0] ||
+        minutoInicial >= pausa[1];
+  }
 
   bool realizaTodos(List<ServicoModel> servicos) {
     final idsNecessarios = servicos

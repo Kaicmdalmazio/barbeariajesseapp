@@ -23,6 +23,9 @@ class BarbeiroAdminService {
     required Set<String> idsServicos,
     required bool ativo,
     required List<ServicoModel> servicos,
+    required Map<int, List<int>> horarios,
+    required Map<int, List<int>> pausas,
+    required Set<int> folgas,
   }) async {
     await _exigirAdministrador();
     final nomeLimpo = nome.trim();
@@ -50,6 +53,29 @@ class BarbeiroAdminService {
     if (idsServicos.isEmpty || !idsValidos.containsAll(idsServicos)) {
       throw ArgumentError('Selecione ao menos um serviço ativo.');
     }
+    if (horarios.keys.any((dia) => dia < 1 || dia > 6) ||
+        pausas.keys.any((dia) => !horarios.containsKey(dia)) ||
+        folgas.length > 100) {
+      throw ArgumentError('Agenda individual inválida.');
+    }
+    for (final entrada in horarios.entries) {
+      final limite = entrada.key == 6 ? 840 : 1140;
+      final faixa = entrada.value;
+      if (faixa.length != 2 ||
+          faixa[0] < 510 ||
+          faixa[0] >= faixa[1] ||
+          faixa[1] > limite) {
+        throw ArgumentError('Horário fora do funcionamento da barbearia.');
+      }
+      final pausa = pausas[entrada.key];
+      if (pausa != null &&
+          (pausa.length != 2 ||
+              pausa[0] < faixa[0] ||
+              pausa[0] >= pausa[1] ||
+              pausa[1] > faixa[1])) {
+        throw ArgumentError('Pausa fora do expediente.');
+      }
+    }
     final dados = <String, dynamic>{
       'nome': nomeLimpo,
       'especialidade': descricaoLimpa.isEmpty ? 'Barbeiro' : descricaoLimpa,
@@ -59,6 +85,9 @@ class BarbeiroAdminService {
       'fotoUrl': fotoLimpa,
       'idsServicos': idsServicos.toList()..sort(),
       'ativo': ativo,
+      'horarios': horarios.map((dia, faixa) => MapEntry('$dia', faixa)),
+      'pausas': pausas.map((dia, faixa) => MapEntry('$dia', faixa)),
+      'folgas': folgas.toList()..sort(),
     };
     final referencia = FirebaseFirestore.instance.collection('barbeiros');
     if (atual == null) {

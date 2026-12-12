@@ -112,7 +112,130 @@ class _EditarBarbeiroScreenState extends State<_EditarBarbeiroScreen> {
   );
   late final Set<String> _ids = {...?widget.barbeiro?.idsServicos};
   late bool _ativo = widget.barbeiro?.ativo ?? true;
+  late final Map<int, List<int>> _horarios = {
+    ...widget.barbeiro?.horarios ?? BarbeiroModel.horarioPadrao,
+  };
+  late final Map<int, List<int>> _pausas = {...?widget.barbeiro?.pausas};
+  late final Set<int> _folgas = {...?widget.barbeiro?.folgas};
   bool _salvando = false;
+
+  static const _dias = [
+    'Segunda',
+    'Terça',
+    'Quarta',
+    'Quinta',
+    'Sexta',
+    'Sábado',
+  ];
+
+  String _hora(int minutos) =>
+      '${(minutos ~/ 60).toString().padLeft(2, '0')}:'
+      '${(minutos % 60).toString().padLeft(2, '0')}';
+
+  Future<void> _mudarHorario(int dia, bool pausa, bool inicio) async {
+    final faixa = pausa ? _pausas[dia] : _horarios[dia];
+    if (faixa == null) return;
+    final minutos = faixa[inicio ? 0 : 1];
+    final escolhido = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: minutos ~/ 60, minute: minutos % 60),
+    );
+    if (escolhido == null || !mounted) return;
+    final novo = escolhido.hour * 60 + escolhido.minute;
+    setState(() {
+      final destino = pausa ? _pausas : _horarios;
+      destino[dia] = [inicio ? novo : faixa[0], inicio ? faixa[1] : novo];
+    });
+  }
+
+  Future<void> _adicionarFolga() async {
+    final hoje = DateTime.now();
+    final data = await showDatePicker(
+      context: context,
+      initialDate: hoje,
+      firstDate: hoje,
+      lastDate: hoje.add(const Duration(days: 365)),
+    );
+    if (data != null && mounted) {
+      setState(() => _folgas.add(BarbeiroModel.codigoData(data)));
+    }
+  }
+
+  Widget _linhaDia(int dia) {
+    final faixa = _horarios[dia];
+    final pausa = _pausas[dia];
+    return Card(
+      color: const Color(0xFF292929),
+      child: Column(
+        children: [
+          SwitchListTile(
+            title: Text(_dias[dia - 1]),
+            value: faixa != null,
+            onChanged: _salvando
+                ? null
+                : (valor) => setState(() {
+                    if (valor) {
+                      _horarios[dia] = [...BarbeiroModel.horarioPadrao[dia]!];
+                    } else {
+                      _horarios.remove(dia);
+                      _pausas.remove(dia);
+                    }
+                  }),
+          ),
+          if (faixa != null) ...[
+            Wrap(
+              spacing: 8,
+              children: [
+                TextButton(
+                  onPressed: _salvando
+                      ? null
+                      : () => _mudarHorario(dia, false, true),
+                  child: Text('Abre ${_hora(faixa[0])}'),
+                ),
+                TextButton(
+                  onPressed: _salvando
+                      ? null
+                      : () => _mudarHorario(dia, false, false),
+                  child: Text('Fecha ${_hora(faixa[1])}'),
+                ),
+              ],
+            ),
+            SwitchListTile(
+              title: const Text('Pausa'),
+              value: pausa != null,
+              onChanged: _salvando
+                  ? null
+                  : (valor) => setState(() {
+                      if (valor) {
+                        _pausas[dia] = [720, 780];
+                      } else {
+                        _pausas.remove(dia);
+                      }
+                    }),
+            ),
+            if (pausa != null)
+              Wrap(
+                spacing: 8,
+                children: [
+                  TextButton(
+                    onPressed: _salvando
+                        ? null
+                        : () => _mudarHorario(dia, true, true),
+                    child: Text('Início ${_hora(pausa[0])}'),
+                  ),
+                  TextButton(
+                    onPressed: _salvando
+                        ? null
+                        : () => _mudarHorario(dia, true, false),
+                    child: Text('Fim ${_hora(pausa[1])}'),
+                  ),
+                ],
+              ),
+          ],
+        ],
+      ),
+    );
+  }
 
   @override
   void dispose() {
@@ -138,6 +261,9 @@ class _EditarBarbeiroScreenState extends State<_EditarBarbeiroScreen> {
         idsServicos: _ids,
         ativo: _ativo,
         servicos: widget.servicos,
+        horarios: _horarios,
+        pausas: _pausas,
+        folgas: _folgas,
       );
       if (mounted) Navigator.pop(context, true);
     } catch (erro) {
@@ -216,6 +342,30 @@ class _EditarBarbeiroScreenState extends State<_EditarBarbeiroScreen> {
                         _ids.remove(servico.id);
                       }
                     }),
+            ),
+          const SizedBox(height: 16),
+          const Text('Dias e horários de trabalho'),
+          for (var dia = 1; dia <= 6; dia++) _linhaDia(dia),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: _salvando ? null : _adicionarFolga,
+            icon: const Icon(Icons.event_busy),
+            label: const Text('Adicionar folga'),
+          ),
+          for (final data in _folgas.toList()..sort())
+            ListTile(
+              title: Text(
+                '${(data % 100).toString().padLeft(2, '0')}/'
+                '${((data ~/ 100) % 100).toString().padLeft(2, '0')}/'
+                '${data ~/ 10000}',
+              ),
+              trailing: IconButton(
+                tooltip: 'Remover folga',
+                onPressed: _salvando
+                    ? null
+                    : () => setState(() => _folgas.remove(data)),
+                icon: const Icon(Icons.close),
+              ),
             ),
           SwitchListTile(
             title: const Text('Barbeiro ativo'),

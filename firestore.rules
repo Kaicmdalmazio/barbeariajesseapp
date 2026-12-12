@@ -1,4 +1,4 @@
-// Regras da agenda, leitura administrativa e gestão de barbeiros publicadas em 12/12/2026.
+// Agenda individual em rascunho; publicar antes de usar a nova edição de horários.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -39,11 +39,13 @@ service cloud.firestore {
         let d = request.resource.data;
         return d.keys().hasOnly([
             'nome', 'especialidade', 'descricao', 'telefone', 'whatsapp',
-            'fotoUrl', 'avaliacao', 'idsServicos', 'ativo'
+            'fotoUrl', 'avaliacao', 'idsServicos', 'ativo',
+            'horarios', 'pausas', 'folgas'
           ])
           && d.keys().hasAll([
             'nome', 'especialidade', 'descricao', 'telefone', 'whatsapp',
-            'fotoUrl', 'avaliacao', 'idsServicos', 'ativo'
+            'fotoUrl', 'avaliacao', 'idsServicos', 'ativo',
+            'horarios', 'pausas', 'folgas'
           ])
           && d.nome is string && d.nome.size() > 0 && d.nome.size() <= 100
           && d.especialidade is string && d.especialidade.size() <= 500
@@ -55,7 +57,35 @@ service cloud.firestore {
           && d.idsServicos is list && d.idsServicos.size() > 0
           && d.idsServicos.size() <= 20
           && d.idsServicos.toSet().size() == d.idsServicos.size()
-          && d.ativo is bool;
+          && d.ativo is bool
+          && d.horarios is map
+          && d.horarios.keys().hasOnly(['1', '2', '3', '4', '5', '6'])
+          && d.pausas is map
+          && d.pausas.keys().hasOnly(['1', '2', '3', '4', '5', '6'])
+          && d.folgas is list && d.folgas.size() <= 100
+          && faixaValida(d.horarios, '1', 1140)
+          && faixaValida(d.horarios, '2', 1140)
+          && faixaValida(d.horarios, '3', 1140)
+          && faixaValida(d.horarios, '4', 1140)
+          && faixaValida(d.horarios, '5', 1140)
+          && faixaValida(d.horarios, '6', 840)
+          && pausaValida(d, '1') && pausaValida(d, '2')
+          && pausaValida(d, '3') && pausaValida(d, '4')
+          && pausaValida(d, '5') && pausaValida(d, '6');
+      }
+      function faixaValida(h, dia, limite) {
+        return !(dia in h) || (h[dia] is list && h[dia].size() == 2
+          && h[dia][0] is int && h[dia][1] is int
+          && h[dia][0] >= 510 && h[dia][0] < h[dia][1]
+          && h[dia][1] <= limite);
+      }
+      function pausaValida(d, dia) {
+        return !(dia in d.pausas) || (dia in d.horarios
+          && d.pausas[dia] is list && d.pausas[dia].size() == 2
+          && d.pausas[dia][0] is int && d.pausas[dia][1] is int
+          && d.pausas[dia][0] >= d.horarios[dia][0]
+          && d.pausas[dia][0] < d.pausas[dia][1]
+          && d.pausas[dia][1] <= d.horarios[dia][1]);
       }
       allow create: if administrador()
         && camposValidos()
@@ -115,6 +145,22 @@ service cloud.firestore {
         && d.quantidadeSlots * 5 == minutos(ids, 0) + minutos(ids, 1) + minutos(ids, 2) + minutos(ids, 3)
         && d.precoTotal == preco(ids, 0) + preco(ids, 1) + preco(ids, 2) + preco(ids, 3);
     }
+    function expedienteIndividual(d, local) {
+      let barbeiro = get(barbeiroPath(d.barbeiroId)).data;
+      let dia = string(local.dayOfWeek());
+      let inicio = 510 + d.indiceInicial * 5;
+      let fim = inicio + d.quantidadeSlots * 5;
+      let data = d.ano * 10000 + d.mes * 100 + d.dia;
+      return !('horarios' in barbeiro) || (
+        dia in barbeiro.horarios
+        && inicio >= barbeiro.horarios[dia][0]
+        && fim <= barbeiro.horarios[dia][1]
+        && !barbeiro.folgas.hasAny([data])
+        && (!(dia in barbeiro.pausas)
+          || fim <= barbeiro.pausas[dia][0]
+          || inicio >= barbeiro.pausas[dia][1])
+      );
+    }
     function horarioValido(d) {
       let local = d.inicio - duration.value(3, 'h');
       let meiaNoite = timestamp.date(d.ano, d.mes, d.dia);
@@ -126,7 +172,8 @@ service cloud.firestore {
         && local == meiaNoite + duration.value(510 + d.indiceInicial * 5, 'm')
         && d.fim == d.inicio + duration.value(d.quantidadeSlots * 5, 'm')
         && d.inicio > request.time
-        && d.slots == slotsEsperados(d.indiceInicial, d.quantidadeSlots);
+        && d.slots == slotsEsperados(d.indiceInicial, d.quantidadeSlots)
+        && expedienteIndividual(d, local);
     }
     function diaValido(d, id) {
       return d.keys().hasOnly(['barbeiroId', 'ano', 'mes', 'dia', 'ocupados', 'eventos'])
