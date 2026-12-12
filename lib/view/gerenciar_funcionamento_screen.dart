@@ -146,6 +146,18 @@ class _GerenciarFuncionamentoScreenState
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Funcionamento geral')),
+    bottomNavigationBar: _carregando || _erro != null
+        ? null
+        : SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: FilledButton(
+                onPressed: _salvando ? null : _salvar,
+                child: Text(_salvando ? 'Salvando...' : 'Salvar funcionamento'),
+              ),
+            ),
+          ),
     body: _carregando
         ? const Center(child: CircularProgressIndicator())
         : _erro != null
@@ -164,6 +176,33 @@ class _GerenciarFuncionamentoScreenState
         : ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              const Text(
+                'Feriados e dias fechados',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Essas datas não oferecem novas vagas para nenhum barbeiro. '
+                'Reservas já confirmadas continuam no histórico e precisam ser resolvidas separadamente.',
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: _salvando ? null : _adicionarFeriado,
+                icon: const Icon(Icons.event_busy),
+                label: const Text('Adicionar data fechada'),
+              ),
+              for (final dia in _feriados.toList()..sort())
+                ListTile(
+                  title: Text(_data(dia)),
+                  trailing: IconButton(
+                    tooltip: 'Remover data fechada',
+                    onPressed: _salvando
+                        ? null
+                        : () => setState(() => _feriados.remove(dia)),
+                    icon: const Icon(Icons.close),
+                  ),
+                ),
+              const SizedBox(height: 20),
               const Text(
                 'Horários da barbearia',
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
@@ -215,38 +254,6 @@ class _GerenciarFuncionamentoScreenState
                     ],
                   ),
                 ),
-              const SizedBox(height: 20),
-              const Text(
-                'Feriados e dias fechados',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Essas datas não oferecem novas vagas para nenhum barbeiro. '
-                'Reservas já confirmadas continuam no histórico e precisam ser resolvidas separadamente.',
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: _salvando ? null : _adicionarFeriado,
-                icon: const Icon(Icons.event_busy),
-                label: const Text('Adicionar data fechada'),
-              ),
-              for (final dia in _feriados.toList()..sort())
-                ListTile(
-                  title: Text(_data(dia)),
-                  trailing: IconButton(
-                    tooltip: 'Remover data fechada',
-                    onPressed: _salvando
-                        ? null
-                        : () => setState(() => _feriados.remove(dia)),
-                    icon: const Icon(Icons.close),
-                  ),
-                ),
-              const SizedBox(height: 20),
-              FilledButton(
-                onPressed: _salvando ? null : _salvar,
-                child: Text(_salvando ? 'Salvando...' : 'Salvar funcionamento'),
-              ),
             ],
           ),
   );

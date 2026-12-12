@@ -105,6 +105,27 @@ try {
     if ([int]$escrita.StatusCode -ne 403) {
         throw 'O aplicativo conseguiu alterar o catalogo.'
     }
+
+    $funcionamentoUrl = "$catalogoBase/configuracao/funcionamento"
+    $funcionamentoAnonimo = Invoke-WebRequest -Uri $funcionamentoUrl `
+        -SkipHttpErrorCheck
+    $funcionamentoAutenticado = Invoke-WebRequest -Uri $funcionamentoUrl `
+        -Headers $headers -SkipHttpErrorCheck
+    $funcionamento = $funcionamentoAutenticado.Content | ConvertFrom-Json
+    $mesmoFuncionamento = @{ fields = $funcionamento.fields } |
+        ConvertTo-Json -Depth 16 -Compress
+    $funcionamentoEscrita = Invoke-WebRequest -Method Patch `
+        -Uri $funcionamentoUrl -Headers $headers `
+        -ContentType 'application/json' -Body $mesmoFuncionamento -SkipHttpErrorCheck
+    if ([int]$funcionamentoAnonimo.StatusCode -ne 403 -or
+        [int]$funcionamentoAutenticado.StatusCode -ne 200 -or
+        [int]$funcionamentoEscrita.StatusCode -ne 403) {
+        throw 'As regras do funcionamento nao deram as respostas esperadas.'
+    }
+    if (-not $funcionamento.fields.horarios.mapValue.fields.'1' -or
+        -not $funcionamento.fields.feriados.arrayValue) {
+        throw 'O documento de funcionamento nao contem horarios e feriados.'
+    }
     $passed = $true
 } catch {
     Write-Warning ('Verificacao Firebase falhou: ' + $_.Exception.Message)
@@ -128,4 +149,5 @@ if (-not $passed -or -not $removed) {
 Write-Output 'Firebase Auth: cadastro, login e envio de recuperacao OK.'
 Write-Output 'Firestore: isolamento de perfis e bloqueio de administrador OK.'
 Write-Output 'Firestore: catalogo completo, leitura autenticada e escrita bloqueada OK.'
+Write-Output 'Firestore: funcionamento lido com login, anonimo e escrita nao administrativa bloqueados.'
 Write-Output 'Conta descartavel removida.'

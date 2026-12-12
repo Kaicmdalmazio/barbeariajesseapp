@@ -140,12 +140,22 @@ Atualizado em 12/12/2026. Projeto Flutter existente na branch
   reduzi-los dentro da grade atual.
 - `lib/service/agenda_remota_service.dart`, `lib/core/agenda_regras.dart` e
   `firestore.rules`: vagas e confirmação respeitam os horários gerais e
-  feriados. A regra do servidor está preparada e aguarda publicação.
+  feriados. A regra do servidor foi publicada em 12/12/2026; o Console
+  confirmou o sucesso da publicação.
 - `lib/view/gerenciar_horarios_screen.dart`, `lib/view/agendamento_screen.dart`
   e `lib/view/localizacao_screen.dart`: acesso à configuração e textos que
   acompanham os horários salvos. `test/funcionamento_test.dart` cobre feriado,
   fechamento antecipado e horário padrão. Análise sem problemas, 26 testes
-  passaram e o APK de depuração compilou.
+  passaram e o APK de depuração compilou. A tela foi ajustada para deixar o
+  calendário no início e o botão Salvar sempre visível no celular.
+- O APK atualizado foi instalado no emulador. O painel carregou os horários
+  reais informados, o seletor de feriados abriu, e a conta administradora
+  gravou no Firebase os horários padrão com o calendário vazio. O app mostrou
+  a confirmação e voltou a consultar 15 vagas de 40 minutos para Jessé em
+  14/12/2026. Nenhum feriado ou mudança de expediente foi aplicado.
+- `tool/verificar_firebase.ps1` confirmou no projeto real que uma conta
+  descartável pode ler o funcionamento após login, não pode alterá-lo e que
+  a leitura anônima é recusada. A conta descartável foi removida ao final.
 
 - `lib/view/gerenciar_horarios_screen.dart`: painel de disponibilidade por
   barbeiro, data e duração, consultando a mesma agenda compartilhada do cliente.
@@ -308,7 +318,7 @@ Atualizado em 12/12/2026. Projeto Flutter existente na branch
    a disponibilidade da agenda compartilhada por barbeiro, data e duração.
    Também pode fechar um dia inteiro para todos os barbeiros atuais, desde que
    não haja reservas. Horários gerais e calendário de datas fechadas foram
-   implementados no código; faltam publicação das regras e teste no emulador.
+   implementados, as regras publicadas e a edição padrão testada no emulador.
    A grade atual limita abertura a 8h30 e fechamento a 19h nos dias úteis e
    14h no sábado. Períodos fechados podem ser inseridos como datas individuais.
    Fechamentos por folga coletiva não se aplicam a barbeiros cadastrados depois;
@@ -329,8 +339,7 @@ Atualizado em 12/12/2026. Projeto Flutter existente na branch
    conferir o horário liberado, o histórico e uma disputa entre duas contas em
    aparelhos distintos. Os testes de concorrência já passaram no emulador
    local do Firestore. Evitar ocupar horários reais sem combinar o teste.
-4. Concluir horários globais, calendário de feriados e períodos fechados; completar as
-   categorias, combos e exclusão condicional de serviços; então avançar para
+4. Completar categorias, combos e exclusão condicional de serviços; então avançar para
    o gerenciamento administrativo de agendamentos. As regras atuais de
    barbeiros e serviços estão publicadas.
 
