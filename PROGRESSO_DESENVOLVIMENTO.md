@@ -211,11 +211,12 @@ Atualizado em 12/12/2026. Projeto Flutter existente na branch
    Cadastro, login, perfil, catálogo e agenda compartilhada usam Firebase no
    Android. Falta validar uma reserva real pelo aplicativo e concluir o
    fluxo de reserva real pelo aplicativo. O papel administrativo está protegido
-   por regra publicada, mas a interface ainda precisa de validação após login.
+   por regra publicada. O painel foi validado no emulador após login.
    Avaliações ainda são locais.
 4. Painel do administrador: leitura implementada e regra publicada. A conta
    `magalhaeskaic7@gmail.com` recebeu o papel administrativo pelo Console.
-   Falta verificar o painel após login no aplicativo.
+   Após login no aplicativo Android, o painel abriu sem erro, exibiu 2
+   barbeiros ativos e 0 reservas, e atualizou os indicadores.
 5. Gerenciamento de barbeiros: pendente.
 6. Gerenciamento de serviços: pendente.
 7. Gerenciamento de horários: pendente.
@@ -235,8 +236,8 @@ Atualizado em 12/12/2026. Projeto Flutter existente na branch
    conferir o horário liberado, o histórico e uma disputa entre duas contas em
    aparelhos distintos. Os testes de concorrência já passaram no emulador
    local do Firestore. Evitar ocupar horários reais sem combinar o teste.
-4. Entrar no app com `magalhaeskaic7@gmail.com` para validar o painel. O APK
-   atualizado foi instalado e abriu no emulador na tela de login; a senha não
-   foi compartilhada com o desenvolvimento.
+4. Desenvolver as telas de gerenciamento do administrador. O painel de leitura
+   e a autorização já foram validados; as operações de escrita continuam
+   bloqueadas pelas regras atuais.
 
 Detalhes de configuração e limites estão em `FIREBASE_SETUP.md`.

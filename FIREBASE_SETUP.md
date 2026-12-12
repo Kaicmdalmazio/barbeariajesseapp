@@ -55,8 +55,9 @@ coloque chaves de conta de serviço ou credenciais administrativas no aplicativo
   de reservas e barbeiros reais. A regra em `firestore.rules` que permite ao
   perfil `administrador` ler todas as reservas foi publicada em 12/12/2026.
   O perfil de `magalhaeskaic7@gmail.com` recebeu esse papel pelo Console;
-  o cadastro pelo app sempre cria `cliente`. O APK atualizado abriu no
-  emulador, mas o painel ainda precisa de validação após login nessa conta.
+  o cadastro pelo app sempre cria `cliente`. Após login nessa conta no emulador,
+  o painel abriu sem erro de permissão e exibiu 2 barbeiros ativos e nenhuma
+  reserva cadastrada. A atualização dos indicadores também foi conferida.
   A lista completa de reservas é lida a cada atualização do painel e precisará
   de paginação quando crescer.
 - **Agenda compartilhada**: `AgendaRemotaService` usa transações do Firestore
