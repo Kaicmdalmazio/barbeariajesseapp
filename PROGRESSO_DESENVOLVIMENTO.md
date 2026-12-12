@@ -136,6 +136,11 @@ Atualizado em 12/12/2026. Projeto Flutter existente na branch
 - `lib/model/barbeiro_model.dart`, `lib/service/catalogo_service.dart` e
   `lib/service/agenda_app_service.dart`: expediente por dia, pausa e folgas
   por profissional; horários fora dessas faixas são filtrados antes da reserva.
+- `lib/view/gerenciar_barbeiros_screen.dart`: bloqueio avulso por data e
+  intervalo de 5 minutos, com remoção dos bloqueios do dia.
+- `lib/model/barbeiro_model.dart`, `lib/service/catalogo_service.dart` e
+  `lib/service/barbeiro_admin_service.dart`: leitura, validação e gravação dos
+  blocos indisponíveis no documento do barbeiro.
 - `lib/core/agenda_regras.dart`, `lib/service/agenda_service.dart` e
   `lib/service/agenda_remota_service.dart`: a grade começa na abertura
   individual, e a confirmação repete essa validação.
@@ -252,7 +257,10 @@ Atualizado em 12/12/2026. Projeto Flutter existente na branch
    escrita administrativa foi publicada no Firebase. A edição de dias e
    horários individuais, pausa diária e folgas está implementada e a regra
    correspondente foi publicada no Firestore.
-   Bloqueios de horas avulsas e upload de foto ainda faltam nesta etapa.
+   Bloqueios de horas avulsas foram implementados e a regra ampliada foi
+   publicada em 12/12/2026. O Console confirmou a nova versão ativa. O envio
+   de foto continua por link HTTPS; upload direto depende de habilitar o
+   Storage no Firebase, que requer o plano Blaze.
 6. Gerenciamento de serviços: pendente.
 7. Gerenciamento de horários: pendente.
 8. Gerenciamento de agendamentos: pendente.

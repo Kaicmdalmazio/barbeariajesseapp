@@ -103,6 +103,7 @@ class CatalogoService {
         folgas: dados['folgas'] == null
             ? const {}
             : _inteiros(dados['folgas']).toSet(),
+        bloqueios: _bloqueios(dados['bloqueios']),
       );
     }).toList();
     return CatalogoDados(servicos: listaServicos, barbeiros: listaBarbeiros);
@@ -143,6 +144,24 @@ class CatalogoService {
         throw const FormatException('Faixa de horário inválida');
       }
       resultado[dia] = faixa.cast<int>();
+    }
+    return resultado;
+  }
+
+  static Map<int, Set<int>> _bloqueios(Object? valor) {
+    if (valor == null) return const {};
+    if (valor is! Map) throw const FormatException('Bloqueios inválidos');
+    final resultado = <int, Set<int>>{};
+    for (final entrada in valor.entries) {
+      final data = int.tryParse(entrada.key.toString());
+      final slots = _inteiros(entrada.value);
+      if (data == null ||
+          data < 20000101 ||
+          slots.length > 126 ||
+          slots.any((slot) => slot < 0 || slot >= 126)) {
+        throw const FormatException('Bloqueio inválido');
+      }
+      resultado[data] = slots.toSet();
     }
     return resultado;
   }

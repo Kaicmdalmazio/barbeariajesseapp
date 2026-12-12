@@ -1,4 +1,4 @@
-// Regras da agenda individual e gestão de barbeiros publicadas em 12/12/2026.
+// Regras da agenda individual e bloqueios de barbeiros.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -40,12 +40,12 @@ service cloud.firestore {
         return d.keys().hasOnly([
             'nome', 'especialidade', 'descricao', 'telefone', 'whatsapp',
             'fotoUrl', 'avaliacao', 'idsServicos', 'ativo',
-            'horarios', 'pausas', 'folgas'
+            'horarios', 'pausas', 'folgas', 'bloqueios'
           ])
           && d.keys().hasAll([
             'nome', 'especialidade', 'descricao', 'telefone', 'whatsapp',
             'fotoUrl', 'avaliacao', 'idsServicos', 'ativo',
-            'horarios', 'pausas', 'folgas'
+            'horarios', 'pausas', 'folgas', 'bloqueios'
           ])
           && d.nome is string && d.nome.size() > 0 && d.nome.size() <= 100
           && d.especialidade is string && d.especialidade.size() <= 500
@@ -63,6 +63,7 @@ service cloud.firestore {
           && d.pausas is map
           && d.pausas.keys().hasOnly(['1', '2', '3', '4', '5', '6'])
           && d.folgas is list && d.folgas.size() <= 100
+          && d.bloqueios is map && d.bloqueios.keys().size() <= 100
           && faixaValida(d.horarios, '1', 1140)
           && faixaValida(d.horarios, '2', 1140)
           && faixaValida(d.horarios, '3', 1140)
@@ -156,6 +157,9 @@ service cloud.firestore {
         && inicio >= barbeiro.horarios[dia][0]
         && fim <= barbeiro.horarios[dia][1]
         && !barbeiro.folgas.hasAny([data])
+        && (!('bloqueios' in barbeiro)
+          || !(string(data) in barbeiro.bloqueios)
+          || !barbeiro.bloqueios[string(data)].hasAny(d.slots))
         && (!(dia in barbeiro.pausas)
           || fim <= barbeiro.pausas[dia][0]
           || inicio >= barbeiro.pausas[dia][1])

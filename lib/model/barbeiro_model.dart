@@ -14,6 +14,7 @@ class BarbeiroModel {
   final Map<int, List<int>> horarios;
   final Map<int, List<int>> pausas;
   final Set<int> folgas;
+  final Map<int, Set<int>> bloqueios;
 
   static const Map<int, List<int>> horarioPadrao = {
     1: [510, 1140],
@@ -38,6 +39,7 @@ class BarbeiroModel {
     this.horarios = horarioPadrao,
     this.pausas = const {},
     this.folgas = const {},
+    this.bloqueios = const {},
   });
 
   static int codigoData(DateTime dia) =>
@@ -51,6 +53,10 @@ class BarbeiroModel {
     final minutoInicial = inicio.hour * 60 + inicio.minute;
     final minutoFinal = minutoInicial + duracaoMinutos;
     if (minutoInicial < faixa[0] || minutoFinal > faixa[1]) return false;
+    final slotsBloqueados = bloqueios[codigoData(inicio)] ?? const <int>{};
+    for (var minuto = minutoInicial; minuto < minutoFinal; minuto += 5) {
+      if (slotsBloqueados.contains((minuto - 510) ~/ 5)) return false;
+    }
     final pausa = pausas[inicio.weekday];
     return pausa == null ||
         minutoFinal <= pausa[0] ||

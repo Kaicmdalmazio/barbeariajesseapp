@@ -19,6 +19,9 @@ void main() {
         1: [720, 780],
       },
       folgas: {20261219},
+      bloqueios: {
+        20261214: {18, 19, 20, 21, 22, 23},
+      },
     );
     expect(
       barbeiro.trabalhaNoHorario(DateTime.utc(2026, 12, 14, 9), 40),
@@ -35,6 +38,10 @@ void main() {
     expect(
       barbeiro.trabalhaNoHorario(DateTime.utc(2026, 12, 14, 13), 40),
       isTrue,
+    );
+    expect(
+      barbeiro.trabalhaNoHorario(DateTime.utc(2026, 12, 14, 9, 40), 40),
+      isFalse,
     );
     expect(
       barbeiro.trabalhaNoHorario(DateTime.utc(2026, 12, 15, 9), 40),

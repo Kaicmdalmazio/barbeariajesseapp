@@ -134,13 +134,16 @@ void main() {
             '1': [720, 780],
           },
           'folgas': [20261221],
+          'bloqueios': {
+            '20261214': [18, 19, 20, 21],
+          },
         },
       },
     );
     final barbeiro = catalogo.barbeiros.single;
     expect(
       barbeiro.trabalhaNoHorario(DateTime.utc(2026, 12, 14, 10), 40),
-      isTrue,
+      isFalse,
     );
     expect(
       barbeiro.trabalhaNoHorario(DateTime.utc(2026, 12, 14, 9), 40),

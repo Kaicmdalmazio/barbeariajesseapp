@@ -26,6 +26,7 @@ class BarbeiroAdminService {
     required Map<int, List<int>> horarios,
     required Map<int, List<int>> pausas,
     required Set<int> folgas,
+    required Map<int, Set<int>> bloqueios,
   }) async {
     await _exigirAdministrador();
     final nomeLimpo = nome.trim();
@@ -55,7 +56,11 @@ class BarbeiroAdminService {
     }
     if (horarios.keys.any((dia) => dia < 1 || dia > 6) ||
         pausas.keys.any((dia) => !horarios.containsKey(dia)) ||
-        folgas.length > 100) {
+        folgas.length > 100 ||
+        bloqueios.length > 100 ||
+        bloqueios.values.any(
+          (slots) => slots.length > 126 || slots.any((s) => s < 0 || s >= 126),
+        )) {
       throw ArgumentError('Agenda individual inválida.');
     }
     for (final entrada in horarios.entries) {
@@ -88,6 +93,9 @@ class BarbeiroAdminService {
       'horarios': horarios.map((dia, faixa) => MapEntry('$dia', faixa)),
       'pausas': pausas.map((dia, faixa) => MapEntry('$dia', faixa)),
       'folgas': folgas.toList()..sort(),
+      'bloqueios': bloqueios.map(
+        (data, slots) => MapEntry('$data', slots.toList()..sort()),
+      ),
     };
     final referencia = FirebaseFirestore.instance.collection('barbeiros');
     if (atual == null) {

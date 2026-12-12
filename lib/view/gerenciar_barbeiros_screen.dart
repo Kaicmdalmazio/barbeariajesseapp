@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../model/barbeiro_model.dart';
 import '../model/servico_model.dart';
+import '../core/horario_barbearia.dart';
 import '../service/barbeiro_admin_service.dart';
 import '../service/catalogo_service.dart';
 
@@ -117,6 +118,11 @@ class _EditarBarbeiroScreenState extends State<_EditarBarbeiroScreen> {
   };
   late final Map<int, List<int>> _pausas = {...?widget.barbeiro?.pausas};
   late final Set<int> _folgas = {...?widget.barbeiro?.folgas};
+  late final Map<int, Set<int>> _bloqueios = {
+    for (final entrada
+        in (widget.barbeiro?.bloqueios ?? const <int, Set<int>>{}).entries)
+      entrada.key: {...entrada.value},
+  };
   bool _salvando = false;
 
   static const _dias = [
@@ -149,7 +155,8 @@ class _EditarBarbeiroScreenState extends State<_EditarBarbeiroScreen> {
   }
 
   Future<void> _adicionarFolga() async {
-    final hoje = DateTime.now();
+    final agora = HorarioBarbearia.agora();
+    final hoje = DateTime(agora.year, agora.month, agora.day);
     final data = await showDatePicker(
       context: context,
       initialDate: hoje,
@@ -159,6 +166,74 @@ class _EditarBarbeiroScreenState extends State<_EditarBarbeiroScreen> {
     if (data != null && mounted) {
       setState(() => _folgas.add(BarbeiroModel.codigoData(data)));
     }
+  }
+
+  Future<void> _adicionarBloqueio() async {
+    final agora = HorarioBarbearia.agora();
+    final hoje = DateTime(agora.year, agora.month, agora.day);
+    final data = await showDatePicker(
+      context: context,
+      initialDate: hoje,
+      firstDate: hoje,
+      lastDate: hoje.add(const Duration(days: 365)),
+    );
+    if (data == null || !mounted) return;
+    final inicio = await showTimePicker(
+      context: context,
+      initialTime: const TimeOfDay(hour: 10, minute: 0),
+      helpText: 'Início da indisponibilidade',
+    );
+    if (inicio == null || !mounted) return;
+    final fim = await showTimePicker(
+      context: context,
+      initialTime: const TimeOfDay(hour: 11, minute: 0),
+      helpText: 'Fim da indisponibilidade',
+    );
+    if (fim == null || !mounted) return;
+    final minutoInicial = inicio.hour * 60 + inicio.minute;
+    final minutoFinal = fim.hour * 60 + fim.minute;
+    final fechamento = data.weekday == DateTime.saturday ? 840 : 1140;
+    if (data.weekday == DateTime.sunday ||
+        minutoInicial < 510 ||
+        minutoFinal > fechamento ||
+        minutoInicial >= minutoFinal ||
+        minutoInicial % 5 != 0 ||
+        minutoFinal % 5 != 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Escolha um intervalo válido, de 5 em 5 minutos, dentro do funcionamento.',
+          ),
+        ),
+      );
+      return;
+    }
+    final codigo = BarbeiroModel.codigoData(data);
+    setState(() {
+      final slots = _bloqueios.putIfAbsent(codigo, () => <int>{});
+      for (var minuto = minutoInicial; minuto < minutoFinal; minuto += 5) {
+        slots.add((minuto - 510) ~/ 5);
+      }
+    });
+  }
+
+  String _resumoBloqueios(Set<int> slots) {
+    final ordenados = slots.toList()..sort();
+    if (ordenados.isEmpty) return '';
+    final faixas = <String>[];
+    var inicio = ordenados.first;
+    var anterior = inicio;
+    for (final slot in ordenados.skip(1)) {
+      if (slot != anterior + 1) {
+        faixas.add(
+          '${_hora(510 + inicio * 5)}–${_hora(510 + (anterior + 1) * 5)}',
+        );
+        inicio = slot;
+      }
+      anterior = slot;
+    }
+    faixas.add('${_hora(510 + inicio * 5)}–${_hora(510 + (anterior + 1) * 5)}');
+    return faixas.join(', ');
   }
 
   Widget _linhaDia(int dia) {
@@ -264,6 +339,7 @@ class _EditarBarbeiroScreenState extends State<_EditarBarbeiroScreen> {
         horarios: _horarios,
         pausas: _pausas,
         folgas: _folgas,
+        bloqueios: _bloqueios,
       );
       if (mounted) Navigator.pop(context, true);
     } catch (erro) {
@@ -364,6 +440,28 @@ class _EditarBarbeiroScreenState extends State<_EditarBarbeiroScreen> {
                 onPressed: _salvando
                     ? null
                     : () => setState(() => _folgas.remove(data)),
+                icon: const Icon(Icons.close),
+              ),
+            ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: _salvando ? null : _adicionarBloqueio,
+            icon: const Icon(Icons.block),
+            label: const Text('Bloquear horas avulsas'),
+          ),
+          for (final data in _bloqueios.keys.toList()..sort())
+            ListTile(
+              title: Text(
+                '${(data % 100).toString().padLeft(2, '0')}/'
+                '${((data ~/ 100) % 100).toString().padLeft(2, '0')}/'
+                '${data ~/ 10000}',
+              ),
+              subtitle: Text(_resumoBloqueios(_bloqueios[data]!)),
+              trailing: IconButton(
+                tooltip: 'Remover bloqueios do dia',
+                onPressed: _salvando
+                    ? null
+                    : () => setState(() => _bloqueios.remove(data)),
                 icon: const Icon(Icons.close),
               ),
             ),
