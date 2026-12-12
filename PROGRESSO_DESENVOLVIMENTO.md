@@ -1,6 +1,6 @@
 # Progresso do desenvolvimento — Jessé Barbearia
 
-Atualizado em 11/12/2026. Projeto Flutter existente na branch
+Atualizado em 12/12/2026. Projeto Flutter existente na branch
 `feat/continuacao-barbearia`.
 
 ## Funcionalidades presentes
@@ -122,6 +122,14 @@ Atualizado em 11/12/2026. Projeto Flutter existente na branch
   terminou sem problemas, os 16 testes passaram e o APK padrão compilou.
   Esse APK foi instalado e abriu a lista da agenda compartilhada no emulador,
   confirmando o modo remoto sem parâmetros extras.
+- O emulador Android está em GMT, enquanto a agenda atende Colatina em UTC−3.
+  `HorarioBarbearia` agora converte o horário da barbearia para o instante UTC
+  gravado no Firestore e de volta para exibição. A disponibilidade, o histórico
+  e a avaliação usam o relógio de Colatina no modo remoto. O APK atualizado
+  abriu no emulador GMT e consultou os horários de 16/12/2026, começando às
+  8h30. `flutter analyze --no-pub` não encontrou problemas, os 17 testes
+  passaram e `flutter build apk --debug --no-pub` compilou. A escrita real pelo
+  aplicativo ainda não foi testada.
 
 ## Arquivos desta entrega
 
@@ -142,6 +150,13 @@ Atualizado em 11/12/2026. Projeto Flutter existente na branch
   no Firebase.
 - `lib/service/agenda_app_service.dart`: agenda remota como padrão no Android,
   com opção explícita de demonstração local.
+- `lib/core/horario_barbearia.dart`, `lib/core/agenda_regras.dart` e
+  `lib/service/agenda_remota_service.dart`: horários remotos independentes do
+  fuso do aparelho, convertidos para o instante UTC ao gravar no Firestore.
+- `lib/view/agendamento_screen.dart`, `lib/view/meus_agendamentos_screen.dart`
+  e `lib/service/avaliacao_service.dart`: consulta, apresentação e classificação
+  de reservas pelo horário da barbearia. `test/agenda_remota_test.dart` cobre a
+  conversão de 8h30 para 11h30 UTC.
 - `test/catalogo_remoto_test.dart`: valida preço, duração, capacidade e catálogo
   incompleto.
 - `lib/controller/servico_controller.dart` e

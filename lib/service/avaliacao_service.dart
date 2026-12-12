@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/horario_barbearia.dart';
 import '../model/agendamento_model.dart';
 import 'agenda_app_service.dart';
 import 'agenda_service.dart';
@@ -49,7 +50,9 @@ class AvaliacaoService {
   }
 
   static AgendamentoModel? reservaPendente(String barbeiroId) {
-    final agora = DateTime.now();
+    final agora = AgendaAppService.remotaAtiva
+        ? HorarioBarbearia.agora()
+        : DateTime.now();
     for (final reserva in _reservasParaAvaliacao().reversed) {
       if (reserva.barbeiro.id == barbeiroId &&
           !reserva.estaCancelado &&
@@ -75,10 +78,13 @@ class AvaliacaoService {
   }
 
   static Future<bool> registrar(AgendamentoModel reserva, int nota) async {
+    final agora = AgendaAppService.remotaAtiva
+        ? HorarioBarbearia.agora()
+        : DateTime.now();
     if (nota < 1 ||
         nota > 5 ||
         reserva.estaCancelado ||
-        reserva.fim.isAfter(DateTime.now()) ||
+        reserva.fim.isAfter(agora) ||
         _notasPorReserva.containsKey(reserva.id)) {
       return false;
     }

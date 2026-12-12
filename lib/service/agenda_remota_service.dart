@@ -4,6 +4,7 @@ import '../controller/barbeiro_controller.dart';
 import '../controller/servico_controller.dart';
 import '../core/agenda_regras.dart';
 import '../core/agenda_slots.dart';
+import '../core/horario_barbearia.dart';
 import '../model/agendamento_model.dart';
 import '../model/barbeiro_model.dart';
 import '../model/servico_model.dart';
@@ -53,9 +54,10 @@ class AgendaRemotaService {
     ).get(const GetOptions(source: Source.server));
     final ocupados = _ocupados(retrato.data());
     return AgendaRegras.horariosDisponiveis(
-          data: data,
+          data: HorarioBarbearia.data(data),
           duracaoMinutos: duracaoMinutos,
           ocupacoes: const [],
+          agora: HorarioBarbearia.agora(),
         )
         .where(
           (inicio) => AgendaSlots.livres(
@@ -85,6 +87,7 @@ class AgendaRemotaService {
       inicio: inicio,
       duracaoMinutos: minutos,
       ocupacoes: const [],
+      agora: HorarioBarbearia.agora(),
     )) {
       return null;
     }
@@ -105,6 +108,7 @@ class AgendaRemotaService {
             inicio: inicio,
             duracaoMinutos: minutos,
             ocupacoes: const [],
+            agora: HorarioBarbearia.agora(),
           ) ||
           !AgendaSlots.livres(ocupados, slots)) {
         return null;
@@ -137,8 +141,8 @@ class AgendaRemotaService {
         'quantidadeSlots': slots.length,
         'slots': slots,
         'servicoIds': servicos.map((servico) => servico.id).toList(),
-        'inicio': Timestamp.fromDate(inicio),
-        'fim': Timestamp.fromDate(fim),
+        'inicio': Timestamp.fromDate(HorarioBarbearia.instante(inicio)),
+        'fim': Timestamp.fromDate(HorarioBarbearia.instante(fim)),
         'precoTotal': preco,
         'status': 'confirmado',
       });
@@ -170,8 +174,10 @@ class AgendaRemotaService {
           clienteId: clienteId,
           barbeiro: barbeiro,
           servicos: servicos,
-          inicio: (dados['inicio'] as Timestamp).toDate().toLocal(),
-          fim: (dados['fim'] as Timestamp).toDate().toLocal(),
+          inicio: HorarioBarbearia.horario(
+            (dados['inicio'] as Timestamp).toDate(),
+          ),
+          fim: HorarioBarbearia.horario((dados['fim'] as Timestamp).toDate()),
           precoTotal: (dados['precoTotal'] as num).toDouble(),
           status: dados['status'] == 'cancelado'
               ? StatusAgendamento.cancelado

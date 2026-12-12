@@ -69,6 +69,11 @@ Após a publicação, o APK Android com a agenda remota abriu com uma conta
 autenticada, consultou a lista de reservas e exibiu horários disponíveis do
 Firestore. Uma gravação real pelo aplicativo ainda precisa ser verificada.
 O cálculo de horário usa o fuso de Colatina (UTC−3); rever se esse fuso mudar.
+O aplicativo converte explicitamente entre esse horário e o instante UTC do
+Firestore. Assim, a hora exibida e gravada não depende do fuso do aparelho.
+Essa conversão foi conferida por teste automatizado e pela consulta de horários
+no emulador Android configurado em GMT. Uma reserva real e o cancelamento pelo
+aplicativo ainda precisam ser verificados.
 
 ## Catálogo remoto publicado
 

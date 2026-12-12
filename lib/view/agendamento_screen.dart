@@ -4,6 +4,7 @@ import '../service/avaliacao_service.dart';
 import '../controller/barbeiro_controller.dart';
 import '../controller/selecao_servicos_controller.dart';
 import '../controller/servico_controller.dart';
+import '../core/horario_barbearia.dart';
 import '../model/agendamento_model.dart';
 import '../model/barbeiro_model.dart';
 import '../model/servico_model.dart';
@@ -87,7 +88,9 @@ class _AgendamentoScreenState extends State<AgendamentoScreen> {
   }
 
   Future<void> _escolherData() async {
-    final agora = DateTime.now();
+    final agora = AgendaAppService.remotaAtiva
+        ? HorarioBarbearia.agora()
+        : DateTime.now();
     final hoje = DateTime(agora.year, agora.month, agora.day);
     final ultimoDia = hoje.add(const Duration(days: 60));
 

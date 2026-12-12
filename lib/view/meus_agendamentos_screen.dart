@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/horario_barbearia.dart';
 import '../model/agendamento_model.dart';
 import '../service/agenda_app_service.dart';
 import '../service/agenda_service.dart';
@@ -240,7 +241,10 @@ class _MeusAgendamentosScreenState extends State<MeusAgendamentosScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final agora = DateTime.now();
+    final agora = AgendaAppService.remotaAtiva
+        ? HorarioBarbearia.agora()
+        : DateTime.now();
+    final agoraLocal = DateTime.now();
     final todas = _reservas;
 
     final proximas = todas.where((reserva) {
@@ -352,7 +356,7 @@ class _MeusAgendamentosScreenState extends State<MeusAgendamentosScreen> {
               ),
               const SizedBox(height: 8),
               for (final reserva in _reservasLocais)
-                _cardReserva(reserva, agora, local: true),
+                _cardReserva(reserva, agoraLocal, local: true),
             ],
             const SizedBox(height: 12),
             Text(

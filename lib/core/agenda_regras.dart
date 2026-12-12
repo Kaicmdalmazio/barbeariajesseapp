@@ -6,13 +6,16 @@ class IntervaloOcupado {
 }
 
 class AgendaRegras {
-  static DateTime abertura(DateTime dia) =>
-      DateTime(dia.year, dia.month, dia.day, 8, 30);
+  static DateTime abertura(DateTime dia) => dia.isUtc
+      ? DateTime.utc(dia.year, dia.month, dia.day, 8, 30)
+      : DateTime(dia.year, dia.month, dia.day, 8, 30);
 
   static DateTime? fechamento(DateTime dia) {
     if (dia.weekday == DateTime.sunday) return null;
     final hora = dia.weekday == DateTime.saturday ? 14 : 19;
-    return DateTime(dia.year, dia.month, dia.day, hora);
+    return dia.isUtc
+        ? DateTime.utc(dia.year, dia.month, dia.day, hora)
+        : DateTime(dia.year, dia.month, dia.day, hora);
   }
 
   static bool inicioNaGrade(DateTime inicio, int duracaoMinutos) {
