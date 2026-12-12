@@ -133,6 +133,14 @@ Atualizado em 12/12/2026. Projeto Flutter existente na branch
 
 ## Arquivos desta entrega
 
+- `lib/view/gerenciar_horarios_screen.dart`: painel de disponibilidade por
+  barbeiro, data e duração, consultando a mesma agenda compartilhada do cliente.
+  Mostra expediente e vagas livres e dá acesso à edição de expediente e bloqueios.
+- `lib/view/admin_screen.dart`: acesso à nova tela pelo painel administrativo.
+  No emulador, em 15/12/2026, Jessé mostrou 13 vagas de 40 minutos após
+  descontar uma reserva existente; João mostrou 15 vagas na mesma data.
+  `dart analyze`, os 24 testes e o APK de depuração passaram.
+
 - `lib/model/barbeiro_model.dart`, `lib/service/catalogo_service.dart` e
   `lib/service/agenda_app_service.dart`: expediente por dia, pausa e folgas
   por profissional; horários fora dessas faixas são filtrados antes da reserva.
@@ -261,7 +269,7 @@ Atualizado em 12/12/2026. Projeto Flutter existente na branch
    publicada em 12/12/2026. O Console confirmou a nova versão ativa. O envio
    de foto continua por link HTTPS; upload direto depende de habilitar o
    Storage no Firebase, que requer o plano Blaze.
-6. Gerenciamento de serviços: tela administrativa de cadastro e edição
+6. Gerenciamento de serviços: parcialmente concluído. Tela administrativa de cadastro e edição
    implementada para nome, descrição, preço, duração e status. Serviços novos
    precisam ser atribuídos a um barbeiro. Serviços inativos saem da seleção do
    cliente. A regra de escrita administrativa foi publicada no Firebase em
@@ -271,8 +279,12 @@ Atualizado em 12/12/2026. Projeto Flutter existente na branch
    os valores atuais. A tela voltou à lista e recarregou R$ 40,00, 20 minutos
    e status ativo do Firestore, sem erro. O emulador ainda tem uma instalação
    antiga com ícone Flutter; este teste usou o aplicativo com ícone do logotipo
-   Jessé Barbearia.
-7. Gerenciamento de horários: pendente.
+   Jessé Barbearia. Ainda faltam categorias, suporte a combos com componentes
+   e a regra de exclusão condicional prevista no planejamento original.
+7. Gerenciamento de horários: em andamento. Expediente individual, pausas,
+   folgas e bloqueios já podem ser editados. A nova tela administrativa mostra
+   a disponibilidade da agenda compartilhada por barbeiro, data e duração.
+   Ainda faltam horários globais da barbearia, feriados e períodos de fechamento.
 8. Gerenciamento de agendamentos: pendente.
 9. Revisão da interface: pendente.
 10. Testes e finalização: em andamento.
@@ -289,7 +301,9 @@ Atualizado em 12/12/2026. Projeto Flutter existente na branch
    conferir o horário liberado, o histórico e uma disputa entre duas contas em
    aparelhos distintos. Os testes de concorrência já passaram no emulador
    local do Firestore. Evitar ocupar horários reais sem combinar o teste.
-4. Continuar as telas de gerenciamento do administrador para horários e
-   agendamentos. As regras de barbeiros e serviços estão publicadas.
+4. Concluir horários globais, feriados e períodos fechados; completar as
+   categorias, combos e exclusão condicional de serviços; então avançar para
+   o gerenciamento administrativo de agendamentos. As regras atuais de
+   barbeiros e serviços estão publicadas.
 
 Detalhes de configuração e limites estão em `FIREBASE_SETUP.md`.
