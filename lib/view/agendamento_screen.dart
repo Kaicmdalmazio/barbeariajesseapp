@@ -9,6 +9,7 @@ import '../model/agendamento_model.dart';
 import '../model/barbeiro_model.dart';
 import '../model/servico_model.dart';
 import '../service/agenda_app_service.dart';
+import '../service/catalogo_service.dart';
 
 class AgendamentoScreen extends StatefulWidget {
   const AgendamentoScreen({super.key});
@@ -22,9 +23,42 @@ class _AgendamentoScreenState extends State<AgendamentoScreen> {
   static const Color _fundo = Color(0xFF171717);
   static const Color _cartao = Color(0xFF292929);
 
-  final SelecaoServicosController _selecao = SelecaoServicosController();
-  final List<ServicoModel> _servicos = ServicoController.listarServicos();
-  final List<BarbeiroModel> _barbeiros = BarbeiroController.listarBarbeiros();
+  SelecaoServicosController _selecao = SelecaoServicosController();
+  List<ServicoModel> _servicos = ServicoController.listarServicos();
+  List<BarbeiroModel> _barbeiros = BarbeiroController.listarBarbeiros();
+
+  @override
+  void initState() {
+    super.initState();
+    _recarregarCatalogo();
+  }
+
+  Future<void> _recarregarCatalogo() async {
+    try {
+      final catalogo = await CatalogoService.buscar().timeout(
+        const Duration(seconds: 6),
+      );
+      if (!mounted) return;
+      final tinhaSelecao =
+          _selecao.quantidade > 0 || _barbeiroSelecionado != null;
+      CatalogoService.aplicar(catalogo);
+      setState(() {
+        _selecao = SelecaoServicosController();
+        _servicos = ServicoController.listarServicos();
+        _barbeiros = BarbeiroController.listarBarbeiros();
+        _barbeiroSelecionado = null;
+        _dataSelecionada = null;
+        _horarioSelecionado = null;
+        _horarios = [];
+        _etapa = 0;
+      });
+      if (tinhaSelecao) {
+        _avisar('Catálogo atualizado. Selecione os serviços novamente.');
+      }
+    } catch (_) {
+      // Mantém os dados já carregados quando o catálogo está indisponível.
+    }
+  }
 
   // 0 = serviços, 1 = barbeiro, 2 = data/horário, 3 = confirmação.
   int _etapa = 0;

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../controller/barbeiro_controller.dart';
 import '../model/barbeiro_model.dart';
 import '../service/avaliacao_service.dart';
+import '../service/catalogo_service.dart';
 import '../service/whatsapp_service.dart';
 
 class BarbeirosScreen extends StatefulWidget {
@@ -19,6 +20,16 @@ class _BarbeirosScreenState extends State<BarbeirosScreen> {
   @override
   void initState() {
     super.initState();
+    CatalogoService.buscar()
+        .timeout(const Duration(seconds: 6))
+        .then((catalogo) {
+          if (!mounted) return;
+          CatalogoService.aplicar(catalogo);
+          setState(() {});
+        })
+        .catchError((Object _) {
+          // Mantém o último catálogo carregado se a rede falhar.
+        });
     AvaliacaoService.atualizarReservas()
         .then((_) {
           if (mounted) setState(() {});

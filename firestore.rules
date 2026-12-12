@@ -1,4 +1,4 @@
-// Regras da agenda e leitura administrativa publicadas em 12/12/2026.
+// Regras da agenda, leitura administrativa e gestão de barbeiros publicadas em 12/12/2026.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {

@@ -139,9 +139,13 @@ Atualizado em 12/12/2026. Projeto Flutter existente na branch
   `lib/service/catalogo_service.dart`: gravação protegida por papel no app e
   leitura de contato, descrição e foto; IDs existentes são mantidos.
 - `lib/view/home_screen.dart` e `lib/view/barbeiros_screen.dart`: exibem os
-  dados atualizados e usam o WhatsApp específico do barbeiro.
-- `firestore.rules`: regra administrativa de criação e edição preparada
-  localmente; a versão publicada ainda bloqueia a escrita de barbeiros.
+  dados atualizados e usam o WhatsApp específico do barbeiro. A tela dos
+  barbeiros consulta novamente o catálogo ao abrir.
+- `lib/view/agendamento_screen.dart`: consulta novamente o catálogo ao abrir
+  e reinicia uma seleção que tenha ficado desatualizada durante a consulta.
+- `firestore.rules`: regra administrativa de criação e edição publicada no
+  Firebase em 12/12/2026. O Console confirmou a versão ativa; exclusões
+  continuam bloqueadas. Não foi feita uma gravação real no catálogo.
   `flutter analyze --no-pub` passou, 19 testes passaram e o APK compilou.
 
 - `lib/view/entrada_screen.dart`, `lib/main.dart`, `lib/view/login_screen.dart`
@@ -232,8 +236,7 @@ Atualizado em 12/12/2026. Projeto Flutter existente na branch
    nome, telefone, WhatsApp, descrição, link HTTPS da foto, serviços e status.
    O catálogo atualizado aparece nas telas do cliente; barbeiros inativos não
    entram na seleção e continuam reconhecidos no histórico. A regra local de
-   escrita administrativa está pronta, mas ainda precisa ser publicada no
-   Firebase para que o botão Salvar funcione. Dias e horários individuais,
+   escrita administrativa foi publicada no Firebase. Dias e horários individuais,
    pausas, folgas e upload de foto ainda faltam nesta etapa.
 6. Gerenciamento de serviços: pendente.
 7. Gerenciamento de horários: pendente.
