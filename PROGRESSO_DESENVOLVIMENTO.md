@@ -264,9 +264,10 @@ Atualizado em 12/12/2026. Projeto Flutter existente na branch
 6. Gerenciamento de serviços: tela administrativa de cadastro e edição
    implementada para nome, descrição, preço, duração e status. Serviços novos
    precisam ser atribuídos a um barbeiro. Serviços inativos saem da seleção do
-   cliente. A regra de escrita administrativa está preparada em
-   `firestore.rules`, aguardando publicação no Firebase. Análise sem problemas,
-   24 testes passaram e o APK de depuração compilou.
+   cliente. A regra de escrita administrativa foi publicada no Firebase em
+   12/12/2026; o Console confirmou a nova versão ativa. Análise sem problemas,
+   24 testes passaram e o APK de depuração compilou. A gravação de um serviço
+   pelo aplicativo ainda precisa ser conferida no emulador.
 7. Gerenciamento de horários: pendente.
 8. Gerenciamento de agendamentos: pendente.
 9. Revisão da interface: pendente.
@@ -285,7 +286,6 @@ Atualizado em 12/12/2026. Projeto Flutter existente na branch
    aparelhos distintos. Os testes de concorrência já passaram no emulador
    local do Firestore. Evitar ocupar horários reais sem combinar o teste.
 4. Continuar as telas de gerenciamento do administrador para horários e
-   agendamentos. As regras de barbeiros estão publicadas; a regra de serviços
-   está preparada para publicação.
+   agendamentos. As regras de barbeiros e serviços estão publicadas.
 
 Detalhes de configuração e limites estão em `FIREBASE_SETUP.md`.
