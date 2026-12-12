@@ -4,6 +4,7 @@ import '../controller/barbeiro_controller.dart';
 import '../service/admin_service.dart';
 import '../service/auth_service.dart';
 import 'gerenciar_barbeiros_screen.dart';
+import 'gerenciar_servicos_screen.dart';
 import 'login_screen.dart';
 
 class AdminScreen extends StatefulWidget {
@@ -131,6 +132,24 @@ class _AdminScreenState extends State<AdminScreen> {
                       context,
                       MaterialPageRoute(
                         builder: (_) => const GerenciarBarbeirosScreen(),
+                      ),
+                    );
+                    if (mounted) _atualizar();
+                  },
+                ),
+              ),
+              Card(
+                color: const Color(0xFF292929),
+                child: ListTile(
+                  leading: const Icon(Icons.content_cut, color: _dourado),
+                  title: const Text('Gerenciar serviços'),
+                  subtitle: const Text('Cadastro, preço, duração e status'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () async {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const GerenciarServicosScreen(),
                       ),
                     );
                     if (mounted) _atualizar();

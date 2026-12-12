@@ -111,7 +111,8 @@ class _EditarBarbeiroScreenState extends State<_EditarBarbeiroScreen> {
   late final _foto = TextEditingController(
     text: widget.barbeiro?.fotoUrl ?? '',
   );
-  late final Set<String> _ids = {...?widget.barbeiro?.idsServicos};
+  late final Set<String> _ids = {...?widget.barbeiro?.idsServicos}
+    ..retainAll(widget.servicos.where((s) => s.ativo).map((s) => s.id));
   late bool _ativo = widget.barbeiro?.ativo ?? true;
   late final Map<int, List<int>> _horarios = {
     ...widget.barbeiro?.horarios ?? BarbeiroModel.horarioPadrao,

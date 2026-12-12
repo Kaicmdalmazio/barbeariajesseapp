@@ -261,7 +261,12 @@ Atualizado em 12/12/2026. Projeto Flutter existente na branch
    publicada em 12/12/2026. O Console confirmou a nova versão ativa. O envio
    de foto continua por link HTTPS; upload direto depende de habilitar o
    Storage no Firebase, que requer o plano Blaze.
-6. Gerenciamento de serviços: pendente.
+6. Gerenciamento de serviços: tela administrativa de cadastro e edição
+   implementada para nome, descrição, preço, duração e status. Serviços novos
+   precisam ser atribuídos a um barbeiro. Serviços inativos saem da seleção do
+   cliente. A regra de escrita administrativa está preparada em
+   `firestore.rules`, aguardando publicação no Firebase. Análise sem problemas,
+   24 testes passaram e o APK de depuração compilou.
 7. Gerenciamento de horários: pendente.
 8. Gerenciamento de agendamentos: pendente.
 9. Revisão da interface: pendente.
@@ -279,8 +284,8 @@ Atualizado em 12/12/2026. Projeto Flutter existente na branch
    conferir o horário liberado, o histórico e uma disputa entre duas contas em
    aparelhos distintos. Os testes de concorrência já passaram no emulador
    local do Firestore. Evitar ocupar horários reais sem combinar o teste.
-4. Desenvolver as telas de gerenciamento do administrador. O painel de leitura
-   e a autorização já foram validados; as operações de escrita continuam
-   bloqueadas pelas regras atuais.
+4. Continuar as telas de gerenciamento do administrador para horários e
+   agendamentos. As regras de barbeiros estão publicadas; a regra de serviços
+   está preparada para publicação.
 
 Detalhes de configuração e limites estão em `FIREBASE_SETUP.md`.
