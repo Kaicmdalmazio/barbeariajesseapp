@@ -1,11 +1,67 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../core/horario_barbearia.dart';
 import '../model/barbeiro_model.dart';
 import '../model/servico_model.dart';
 import 'auth_service.dart';
 import 'catalogo_service.dart';
 
 class BarbeiroAdminService {
+  static Future<void> fecharDiaParaTodos(DateTime data) async {
+    await _exigirAdministrador();
+    final hoje = HorarioBarbearia.agora();
+    final dia = DateTime.utc(data.year, data.month, data.day);
+    final dataAtual = DateTime.utc(hoje.year, hoje.month, hoje.day);
+    if (dia.isBefore(dataAtual) || data.weekday == DateTime.sunday) {
+      throw ArgumentError('Escolha uma data futura de segunda a sábado.');
+    }
+
+    final banco = FirebaseFirestore.instance;
+    final barbeiros = await banco
+        .collection('barbeiros')
+        .get(const GetOptions(source: Source.server));
+    if (barbeiros.docs.isEmpty) {
+      throw StateError('Não há barbeiros cadastrados.');
+    }
+    final codigo = BarbeiroModel.codigoData(data);
+    await banco.runTransaction((transacao) async {
+      final retratos = <DocumentSnapshot<Map<String, dynamic>>>[];
+      final agendas = <DocumentSnapshot<Map<String, dynamic>>>[];
+      for (final barbeiro in barbeiros.docs) {
+        retratos.add(await transacao.get(barbeiro.reference));
+        agendas.add(
+          await transacao.get(
+            banco
+                .collection('agendas')
+                .doc('${barbeiro.id}_${data.year}_${data.month}_${data.day}'),
+          ),
+        );
+      }
+      if (agendas.any((agenda) {
+        final ocupados = agenda.data()?['ocupados'];
+        return ocupados != null && (ocupados is! List || ocupados.isNotEmpty);
+      })) {
+        throw StateError(
+          'Há reservas confirmadas neste dia. Resolva-as antes de fechar.',
+        );
+      }
+      for (final retrato in retratos) {
+        final dados = retrato.data();
+        if (dados == null) {
+          throw StateError('O catálogo foi alterado. Atualize.');
+        }
+        final folgas = (dados['folgas'] as List<dynamic>).cast<int>().toSet();
+        folgas.add(codigo);
+        if (folgas.length > 100) {
+          throw StateError('Um barbeiro atingiu o limite de 100 folgas.');
+        }
+        transacao.update(retrato.reference, {
+          'folgas': folgas.toList()..sort(),
+        });
+      }
+    });
+  }
+
   static Future<CatalogoDados> listar() async {
     await _exigirAdministrador();
     final catalogo = await CatalogoService.buscar();

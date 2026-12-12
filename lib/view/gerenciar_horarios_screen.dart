@@ -24,6 +24,7 @@ class _GerenciarHorariosScreenState extends State<GerenciarHorariosScreen> {
   String? _erro;
   bool _carregandoCatalogo = true;
   bool _consultando = false;
+  bool _fechandoDia = false;
   int _numeroConsulta = 0;
 
   static DateTime _proximoDiaUtil(DateTime agora) {
@@ -115,7 +116,7 @@ class _GerenciarHorariosScreenState extends State<GerenciarHorariosScreen> {
       context: context,
       initialDate: _data,
       firstDate: hoje,
-      lastDate: hoje.add(const Duration(days: 60)),
+      lastDate: hoje.add(const Duration(days: 365)),
       selectableDayPredicate: (dia) => dia.weekday != DateTime.sunday,
     );
     if (escolhida == null || !mounted) return;
@@ -131,10 +132,41 @@ class _GerenciarHorariosScreenState extends State<GerenciarHorariosScreen> {
       '${data.day.toString().padLeft(2, '0')}/'
       '${data.month.toString().padLeft(2, '0')}/${data.year}';
 
+  Future<void> _fecharDia() async {
+    if (_fechandoDia) return;
+    final data = _data;
+    setState(() => _fechandoDia = true);
+    try {
+      await BarbeiroAdminService.fecharDiaParaTodos(data);
+      await _carregar();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Barbearia fechada em ${_dataFormatada(data)}.'),
+          ),
+        );
+      }
+    } catch (erro) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Não foi possível fechar o dia: $erro')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _fechandoDia = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final barbeiros = _catalogo?.barbeiros.where((b) => b.ativo).toList() ?? [];
     barbeiros.sort((a, b) => a.nome.compareTo(b.nome));
+    final diaFechado =
+        _catalogo?.barbeiros.isNotEmpty == true &&
+        _catalogo!.barbeiros.every(
+          (barbeiro) =>
+              barbeiro.folgas.contains(BarbeiroModel.codigoData(_data)),
+        );
     BarbeiroModel? barbeiro;
     for (final item in barbeiros) {
       if (item.id == _barbeiroId) {
@@ -189,7 +221,7 @@ class _GerenciarHorariosScreenState extends State<GerenciarHorariosScreen> {
                   ),
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
-                    onPressed: _escolherData,
+                    onPressed: _fechandoDia ? null : _escolherData,
                     icon: const Icon(Icons.calendar_month),
                     label: Text('Data: ${_dataFormatada(_data)}'),
                   ),
@@ -240,6 +272,31 @@ class _GerenciarHorariosScreenState extends State<GerenciarHorariosScreen> {
                     ),
                   ],
                   const SizedBox(height: 24),
+                  const Divider(),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Fechamento da barbearia',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Adiciona este dia às folgas de todos os barbeiros cadastrados. '
+                    'O fechamento é recusado se houver reservas confirmadas. '
+                    'Para reabrir, remova a folga na edição de cada barbeiro.',
+                  ),
+                  const SizedBox(height: 12),
+                  if (diaFechado)
+                    const Text('Todos os barbeiros estão de folga nesta data.'),
+                  OutlinedButton.icon(
+                    onPressed: _fechandoDia || diaFechado ? null : _fecharDia,
+                    icon: const Icon(Icons.event_busy),
+                    label: Text(
+                      _fechandoDia
+                          ? 'Fechando dia...'
+                          : 'Fechar ${_dataFormatada(_data)} para todos',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
                   OutlinedButton.icon(
                     onPressed: () async {
                       await Navigator.push(

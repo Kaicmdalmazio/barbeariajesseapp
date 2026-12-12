@@ -136,6 +136,14 @@ Atualizado em 12/12/2026. Projeto Flutter existente na branch
 - `lib/view/gerenciar_horarios_screen.dart`: painel de disponibilidade por
   barbeiro, data e duração, consultando a mesma agenda compartilhada do cliente.
   Mostra expediente e vagas livres e dá acesso à edição de expediente e bloqueios.
+- `lib/service/barbeiro_admin_service.dart` e
+  `lib/view/gerenciar_horarios_screen.dart`: fechamento de um dia para todos os
+  barbeiros cadastrados por transação. A operação lê as agendas do dia na mesma
+  transação e recusa o fechamento se houver horários ocupados. Nenhuma data foi
+  fechada no projeto real; o novo fluxo ainda precisa de teste de interface.
+  `flutter analyze --no-pub` não encontrou problemas, os 24 testes passaram,
+  o APK de depuração compilou e foi instalado no emulador. O Android Studio
+  estava minimizado na hora da verificação visual.
 - `lib/view/admin_screen.dart`: acesso à nova tela pelo painel administrativo.
   No emulador, em 15/12/2026, Jessé mostrou 13 vagas de 40 minutos após
   descontar uma reserva existente; João mostrou 15 vagas na mesma data.
@@ -284,7 +292,10 @@ Atualizado em 12/12/2026. Projeto Flutter existente na branch
 7. Gerenciamento de horários: em andamento. Expediente individual, pausas,
    folgas e bloqueios já podem ser editados. A nova tela administrativa mostra
    a disponibilidade da agenda compartilhada por barbeiro, data e duração.
-   Ainda faltam horários globais da barbearia, feriados e períodos de fechamento.
+   Também pode fechar um dia inteiro para todos os barbeiros atuais, desde que
+   não haja reservas. Ainda faltam horários globais configuráveis, um calendário
+   próprio de feriados e períodos de fechamento; barbeiros cadastrados após um
+   fechamento precisam receber essa folga individualmente.
 8. Gerenciamento de agendamentos: pendente.
 9. Revisão da interface: pendente.
 10. Testes e finalização: em andamento.
@@ -301,7 +312,7 @@ Atualizado em 12/12/2026. Projeto Flutter existente na branch
    conferir o horário liberado, o histórico e uma disputa entre duas contas em
    aparelhos distintos. Os testes de concorrência já passaram no emulador
    local do Firestore. Evitar ocupar horários reais sem combinar o teste.
-4. Concluir horários globais, feriados e períodos fechados; completar as
+4. Concluir horários globais, calendário de feriados e períodos fechados; completar as
    categorias, combos e exclusão condicional de serviços; então avançar para
    o gerenciamento administrativo de agendamentos. As regras atuais de
    barbeiros e serviços estão publicadas.
