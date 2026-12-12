@@ -52,12 +52,13 @@ coloque chaves de conta de serviço ou credenciais administrativas no aplicativo
   próprio cliente possa editar.
 - **Painel administrativo em preparação**: `EntradaScreen` consulta o papel do
   perfil no servidor após o login. `AdminScreen` calcula indicadores a partir
-  de reservas e barbeiros reais. A regra local em `firestore.rules` permite ao
-  perfil `administrador` ler todas as reservas, mas essa ampliação ainda não foi
-  publicada. Sem ela, o painel apresenta erro de permissão. A atribuição do
-  papel deve ser feita manualmente por um administrador do Firebase Console;
-  o cadastro pelo app sempre cria `cliente`. A lista completa de reservas é
-  lida a cada atualização do painel e precisará de paginação quando crescer.
+  de reservas e barbeiros reais. A regra em `firestore.rules` que permite ao
+  perfil `administrador` ler todas as reservas foi publicada em 12/12/2026.
+  O perfil de `magalhaeskaic7@gmail.com` recebeu esse papel pelo Console;
+  o cadastro pelo app sempre cria `cliente`. O APK atualizado abriu no
+  emulador, mas o painel ainda precisa de validação após login nessa conta.
+  A lista completa de reservas é lida a cada atualização do painel e precisará
+  de paginação quando crescer.
 - **Agenda compartilhada**: `AgendaRemotaService` usa transações do Firestore
   para consultar e atualizar um documento por barbeiro e dia. A transação
   reavalia a disponibilidade antes de confirmar. A ocupação é registrada em

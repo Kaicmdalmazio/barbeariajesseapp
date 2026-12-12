@@ -141,8 +141,8 @@ Atualizado em 12/12/2026. Projeto Flutter existente na branch
   fornecido pela interface.
 - `lib/service/admin_service.dart` e `lib/view/admin_screen.dart`: painel com
   indicadores e próximos atendimentos reais, com atualização e saída da conta.
-- `firestore.rules`: regra **local, ainda não publicada** de leitura de todas
-  as reservas para contas cujo perfil tenha papel `administrador`. A escrita
+- `firestore.rules`: regra de leitura de todas as reservas para contas cujo
+  perfil tenha papel `administrador`, publicada em 12/12/2026. A escrita
   administrativa e o gerenciamento continuam bloqueados.
 - `test/admin_service_test.dart`: resumo considera o horário da barbearia e
   separa reservas confirmadas e canceladas.
@@ -210,9 +210,12 @@ Atualizado em 12/12/2026. Projeto Flutter existente na branch
 3. Autenticação e persistência: integração Firebase em desenvolvimento.
    Cadastro, login, perfil, catálogo e agenda compartilhada usam Firebase no
    Android. Falta validar uma reserva real pelo aplicativo e concluir o
-   controle de acesso administrativo no projeto publicado. Avaliações ainda são locais.
-4. Painel do administrador: painel de leitura implementado localmente, pendente
-   de publicação da regra de leitura e de uma conta administrativa para teste.
+   fluxo de reserva real pelo aplicativo. O papel administrativo está protegido
+   por regra publicada, mas a interface ainda precisa de validação após login.
+   Avaliações ainda são locais.
+4. Painel do administrador: leitura implementada e regra publicada. A conta
+   `magalhaeskaic7@gmail.com` recebeu o papel administrativo pelo Console.
+   Falta verificar o painel após login no aplicativo.
 5. Gerenciamento de barbeiros: pendente.
 6. Gerenciamento de serviços: pendente.
 7. Gerenciamento de horários: pendente.
@@ -232,8 +235,8 @@ Atualizado em 12/12/2026. Projeto Flutter existente na branch
    conferir o horário liberado, o histórico e uma disputa entre duas contas em
    aparelhos distintos. Os testes de concorrência já passaram no emulador
    local do Firestore. Evitar ocupar horários reais sem combinar o teste.
-4. Implementar papéis e painel administrativo com autorização no backend.
-   O código e a regra de leitura estão preparados; falta publicar a regra e
-   atribuir o papel a uma conta pelo Console, após validar a concessão.
+4. Entrar no app com `magalhaeskaic7@gmail.com` para validar o painel. O APK
+   atualizado foi instalado e abriu no emulador na tela de login; a senha não
+   foi compartilhada com o desenvolvimento.
 
 Detalhes de configuração e limites estão em `FIREBASE_SETUP.md`.
