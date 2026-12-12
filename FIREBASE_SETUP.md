@@ -50,6 +50,14 @@ coloque chaves de conta de serviço ou credenciais administrativas no aplicativo
 - **Security Rules**: cada cliente só lê seus dados; o papel administrativo
   precisa ser concedido por um ambiente privilegiado, nunca por um campo que o
   próprio cliente possa editar.
+- **Painel administrativo em preparação**: `EntradaScreen` consulta o papel do
+  perfil no servidor após o login. `AdminScreen` calcula indicadores a partir
+  de reservas e barbeiros reais. A regra local em `firestore.rules` permite ao
+  perfil `administrador` ler todas as reservas, mas essa ampliação ainda não foi
+  publicada. Sem ela, o painel apresenta erro de permissão. A atribuição do
+  papel deve ser feita manualmente por um administrador do Firebase Console;
+  o cadastro pelo app sempre cria `cliente`. A lista completa de reservas é
+  lida a cada atualização do painel e precisará de paginação quando crescer.
 - **Agenda compartilhada**: `AgendaRemotaService` usa transações do Firestore
   para consultar e atualizar um documento por barbeiro e dia. A transação
   reavalia a disponibilidade antes de confirmar. A ocupação é registrada em

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'view/login_screen.dart';
-import 'view/home_screen.dart';
+import 'view/entrada_screen.dart';
 import 'service/auth_service.dart';
 import 'service/agenda_service.dart';
 import 'service/avaliacao_service.dart';
@@ -69,7 +69,7 @@ class _BarbeariaAppState extends State<BarbeariaApp> {
           }
           if (estado.connectionState == ConnectionState.done) {
             if (AuthService.configurado && AuthService.autenticado) {
-              return const HomeScreen();
+              return const EntradaScreen();
             }
             return const LoginScreen();
           }

@@ -3,7 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/services.dart';
 import '../core/celular.dart';
 import '../service/auth_service.dart';
-import 'home_screen.dart';
+import 'entrada_screen.dart';
 
 class CadastroScreen extends StatefulWidget {
   const CadastroScreen({super.key});
@@ -71,7 +71,7 @@ class _CadastroScreenState extends State<CadastroScreen> {
       final mensagens = ScaffoldMessenger.of(context);
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(builder: (context) => const HomeScreen()),
+        MaterialPageRoute(builder: (context) => const EntradaScreen()),
         (_) => false,
       );
       if (resultado == ResultadoCadastro.perfilPendente) {

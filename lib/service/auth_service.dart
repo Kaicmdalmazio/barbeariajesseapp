@@ -6,6 +6,8 @@ import '../core/celular.dart';
 
 enum ResultadoCadastro { completo, perfilPendente }
 
+enum PapelUsuario { cliente, administrador }
+
 class AuthService {
   static bool get configurado =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
@@ -91,6 +93,18 @@ class AuthService {
           'telefone': '',
           'email': usuarioAtual.email ?? '',
         };
+  }
+
+  static Future<PapelUsuario> papel() async {
+    final usuarioAtual = usuario;
+    if (usuarioAtual == null) throw StateError('Usuário não autenticado');
+    final retrato = await FirebaseFirestore.instance
+        .collection('perfis')
+        .doc(usuarioAtual.uid)
+        .get(const GetOptions(source: Source.server));
+    return retrato.data()?['papel'] == 'administrador'
+        ? PapelUsuario.administrador
+        : PapelUsuario.cliente;
   }
 
   static Future<void> atualizarPerfil({

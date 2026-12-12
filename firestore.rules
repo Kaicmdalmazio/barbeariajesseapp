@@ -2,6 +2,10 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function administrador() {
+      return request.auth != null
+        && get(/databases/$(database)/documents/perfis/$(request.auth.uid)).data.papel == 'administrador';
+    }
     match /perfis/{uid} {
       function dono() { return request.auth != null && request.auth.uid == uid; }
       function camposValidos() {
@@ -147,7 +151,8 @@ service cloud.firestore {
         );
     }
     match /reservas/{id} {
-      allow get, list: if request.auth != null && resource.data.clienteId == request.auth.uid;
+      allow get, list: if request.auth != null
+        && (resource.data.clienteId == request.auth.uid || administrador());
       allow create: if request.auth != null
         && request.resource.data.keys().hasOnly([
           'clienteId', 'barbeiroId', 'ano', 'mes', 'dia', 'indiceInicial',

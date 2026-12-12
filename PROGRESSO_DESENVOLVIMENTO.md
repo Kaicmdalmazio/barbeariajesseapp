@@ -133,6 +133,22 @@ Atualizado em 12/12/2026. Projeto Flutter existente na branch
 
 ## Arquivos desta entrega
 
+- `lib/view/entrada_screen.dart`, `lib/main.dart`, `lib/view/login_screen.dart`
+  e `lib/view/cadastro_screen.dart`: após autenticar, consultam o papel do
+  perfil no servidor e direcionam para a área correspondente. A demonstração
+  sem Firebase continua abrindo a Home do cliente.
+- `lib/service/auth_service.dart`: consulta o papel sem confiar em um valor
+  fornecido pela interface.
+- `lib/service/admin_service.dart` e `lib/view/admin_screen.dart`: painel com
+  indicadores e próximos atendimentos reais, com atualização e saída da conta.
+- `firestore.rules`: regra **local, ainda não publicada** de leitura de todas
+  as reservas para contas cujo perfil tenha papel `administrador`. A escrita
+  administrativa e o gerenciamento continuam bloqueados.
+- `test/admin_service_test.dart`: resumo considera o horário da barbearia e
+  separa reservas confirmadas e canceladas.
+  Nesta entrega, `flutter analyze --no-pub` terminou sem problemas,
+  `flutter test --no-pub` passou nos 18 testes e o APK de depuração compilou.
+
 - `lib/service/auth_service.dart`: idioma português para recuperação de senha.
 - `lib/view/login_screen.dart`: validação e estado de envio do e-mail.
 - `lib/view/perfil_screen.dart`: recuperação de senha e estados do perfil.
@@ -194,8 +210,9 @@ Atualizado em 12/12/2026. Projeto Flutter existente na branch
 3. Autenticação e persistência: integração Firebase em desenvolvimento.
    Cadastro, login, perfil, catálogo e agenda compartilhada usam Firebase no
    Android. Falta validar uma reserva real pelo aplicativo e concluir o
-   controle de acesso administrativo. Avaliações ainda são locais.
-4. Painel do administrador: pendente.
+   controle de acesso administrativo no projeto publicado. Avaliações ainda são locais.
+4. Painel do administrador: painel de leitura implementado localmente, pendente
+   de publicação da regra de leitura e de uma conta administrativa para teste.
 5. Gerenciamento de barbeiros: pendente.
 6. Gerenciamento de serviços: pendente.
 7. Gerenciamento de horários: pendente.
@@ -216,5 +233,7 @@ Atualizado em 12/12/2026. Projeto Flutter existente na branch
    aparelhos distintos. Os testes de concorrência já passaram no emulador
    local do Firestore. Evitar ocupar horários reais sem combinar o teste.
 4. Implementar papéis e painel administrativo com autorização no backend.
+   O código e a regra de leitura estão preparados; falta publicar a regra e
+   atribuir o papel a uma conta pelo Console, após validar a concessão.
 
 Detalhes de configuração e limites estão em `FIREBASE_SETUP.md`.
