@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:barbeshop/service/catalogo_service.dart';
+import 'package:barbeshop/controller/barbeiro_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -64,5 +65,41 @@ void main() {
       () => CatalogoService.interpretar(servicos: {}, barbeiros: {}),
       throwsFormatException,
     );
+  });
+
+  test('edição remota aparece no contato e inativo sai da seleção', () {
+    final catalogo = CatalogoService.interpretar(
+      servicos: {
+        'corte': {
+          'nome': 'Corte',
+          'descricao': 'Corte de cabelo',
+          'preco': 45,
+          'duracao': '40 minutos',
+          'duracaoMinutos': 40,
+          'idsComponentes': <String>[],
+          'ativo': true,
+        },
+      },
+      barbeiros: {
+        'jesse': {
+          'nome': 'Jessé',
+          'especialidade': 'Cortes',
+          'descricao': 'Especialista em cortes',
+          'telefone': '27999999999',
+          'whatsapp': '5527999999999',
+          'fotoUrl': 'https://example.com/foto.jpg',
+          'avaliacao': 0,
+          'idsServicos': ['corte'],
+          'ativo': false,
+        },
+      },
+    );
+    CatalogoService.aplicar(catalogo);
+    expect(catalogo.barbeiros.single.whatsapp, '5527999999999');
+    expect(catalogo.barbeiros.single.descricao, 'Especialista em cortes');
+    expect(catalogo.barbeiros.single.fotoUrl, 'https://example.com/foto.jpg');
+    expect(catalogo.barbeiros.single.ativo, isFalse);
+    expect(BarbeiroController.listarBarbeiros(), isEmpty);
+    expect(BarbeiroController.obterPorId('jesse')?.nome, 'Jessé');
   });
 }

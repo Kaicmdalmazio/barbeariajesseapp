@@ -36,12 +36,12 @@ class _BarbeirosScreenState extends State<BarbeirosScreen> {
 
   // Abre uma conversa pelo WhatsApp.
   Future<void> _abrirWhatsApp(BarbeiroModel barbeiro) async {
-    if (WhatsAppService.link(barbeiro.telefone) == null) {
+    if (WhatsAppService.link(barbeiro.whatsapp) == null) {
       _avisar(context, 'WhatsApp de ${barbeiro.nome} ainda não cadastrado.');
       return;
     }
     try {
-      final abriu = await WhatsAppService.abrirConversa(barbeiro.telefone);
+      final abriu = await WhatsAppService.abrirConversa(barbeiro.whatsapp);
       if (mounted && !abriu) {
         _avisar(context, 'Não foi possível abrir o WhatsApp.');
       }
@@ -147,10 +147,15 @@ class _BarbeirosScreenState extends State<BarbeirosScreen> {
           children: [
             Row(
               children: [
-                const CircleAvatar(
+                CircleAvatar(
                   radius: 30,
                   backgroundColor: Color(0xFF49351F),
-                  child: Icon(Icons.person, size: 35, color: dourado),
+                  backgroundImage: barbeiro.fotoUrl.isNotEmpty
+                      ? NetworkImage(barbeiro.fotoUrl)
+                      : null,
+                  child: barbeiro.fotoUrl.isEmpty
+                      ? const Icon(Icons.person, size: 35, color: dourado)
+                      : null,
                 ),
 
                 const SizedBox(width: 14),
@@ -171,7 +176,9 @@ class _BarbeirosScreenState extends State<BarbeirosScreen> {
                       const SizedBox(height: 5),
 
                       Text(
-                        barbeiro.especialidade,
+                        barbeiro.descricao.isEmpty
+                            ? barbeiro.especialidade
+                            : barbeiro.descricao,
                         style: const TextStyle(
                           color: Colors.white70,
                           fontSize: 12,

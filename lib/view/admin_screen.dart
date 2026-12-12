@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../controller/barbeiro_controller.dart';
 import '../service/admin_service.dart';
 import '../service/auth_service.dart';
+import 'gerenciar_barbeiros_screen.dart';
 import 'login_screen.dart';
 
 class AdminScreen extends StatefulWidget {
@@ -117,6 +118,25 @@ class _AdminScreenState extends State<AdminScreen> {
               _indicador('Confirmados', resumo.confirmados),
               _indicador('Cancelados', resumo.cancelados),
               _indicador('Barbeiros ativos', resumo.barbeirosAtivos),
+              const SizedBox(height: 16),
+              Card(
+                color: const Color(0xFF292929),
+                child: ListTile(
+                  leading: const Icon(Icons.people, color: _dourado),
+                  title: const Text('Gerenciar barbeiros'),
+                  subtitle: const Text('Cadastro, contato, serviços e status'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () async {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const GerenciarBarbeirosScreen(),
+                      ),
+                    );
+                    if (mounted) _atualizar();
+                  },
+                ),
+              ),
               const SizedBox(height: 24),
               const Text(
                 'Próximos atendimentos',

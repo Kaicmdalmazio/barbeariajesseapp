@@ -133,6 +133,17 @@ Atualizado em 12/12/2026. Projeto Flutter existente na branch
 
 ## Arquivos desta entrega
 
+- `lib/view/gerenciar_barbeiros_screen.dart` e `lib/view/admin_screen.dart`:
+  lista, cadastro e edição dos barbeiros no painel administrativo.
+- `lib/service/barbeiro_admin_service.dart`, `lib/model/barbeiro_model.dart` e
+  `lib/service/catalogo_service.dart`: gravação protegida por papel no app e
+  leitura de contato, descrição e foto; IDs existentes são mantidos.
+- `lib/view/home_screen.dart` e `lib/view/barbeiros_screen.dart`: exibem os
+  dados atualizados e usam o WhatsApp específico do barbeiro.
+- `firestore.rules`: regra administrativa de criação e edição preparada
+  localmente; a versão publicada ainda bloqueia a escrita de barbeiros.
+  `flutter analyze --no-pub` passou, 19 testes passaram e o APK compilou.
+
 - `lib/view/entrada_screen.dart`, `lib/main.dart`, `lib/view/login_screen.dart`
   e `lib/view/cadastro_screen.dart`: após autenticar, consultam o papel do
   perfil no servidor e direcionam para a área correspondente. A demonstração
@@ -217,7 +228,13 @@ Atualizado em 12/12/2026. Projeto Flutter existente na branch
    `magalhaeskaic7@gmail.com` recebeu o papel administrativo pelo Console.
    Após login no aplicativo Android, o painel abriu sem erro, exibiu 2
    barbeiros ativos e 0 reservas, e atualizou os indicadores.
-5. Gerenciamento de barbeiros: pendente.
+5. Gerenciamento de barbeiros: tela de cadastro e edição implementada para
+   nome, telefone, WhatsApp, descrição, link HTTPS da foto, serviços e status.
+   O catálogo atualizado aparece nas telas do cliente; barbeiros inativos não
+   entram na seleção e continuam reconhecidos no histórico. A regra local de
+   escrita administrativa está pronta, mas ainda precisa ser publicada no
+   Firebase para que o botão Salvar funcione. Dias e horários individuais,
+   pausas, folgas e upload de foto ainda faltam nesta etapa.
 6. Gerenciamento de serviços: pendente.
 7. Gerenciamento de horários: pendente.
 8. Gerenciamento de agendamentos: pendente.

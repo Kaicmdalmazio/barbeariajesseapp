@@ -88,6 +88,13 @@ class CatalogoService {
         nome: dados['nome'] as String,
         especialidade: dados['especialidade'] as String,
         telefone: dados['telefone'] as String,
+        whatsapp: dados['whatsapp'] is String
+            ? dados['whatsapp'] as String
+            : dados['telefone'] as String,
+        descricao: dados['descricao'] is String
+            ? dados['descricao'] as String
+            : dados['especialidade'] as String,
+        fotoUrl: dados['fotoUrl'] is String ? dados['fotoUrl'] as String : '',
         avaliacao: (dados['avaliacao'] as num?)?.toDouble() ?? 0,
         idsServicos: ids,
         ativo: dados['ativo'] == true,

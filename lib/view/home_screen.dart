@@ -172,10 +172,15 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       child: Row(
         children: [
-          const CircleAvatar(
+          CircleAvatar(
             radius: 26,
             backgroundColor: Color(0xFF3A3023),
-            child: Icon(Icons.person, color: _dourado, size: 30),
+            backgroundImage: barbeiro.fotoUrl.isNotEmpty
+                ? NetworkImage(barbeiro.fotoUrl)
+                : null,
+            child: barbeiro.fotoUrl.isEmpty
+                ? const Icon(Icons.person, color: _dourado, size: 30)
+                : null,
           ),
 
           const SizedBox(width: 12),
@@ -189,9 +194,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  'Barbeiro profissional',
-                  style: TextStyle(color: Colors.grey, fontSize: 12),
+                Text(
+                  barbeiro.descricao.isEmpty
+                      ? 'Barbeiro profissional'
+                      : barbeiro.descricao,
+                  style: const TextStyle(color: Colors.grey, fontSize: 12),
                 ),
               ],
             ),
@@ -201,7 +208,7 @@ class _HomeScreenState extends State<HomeScreen> {
             tooltip: 'Contato pelo WhatsApp',
             icon: const Icon(Icons.chat_outlined, color: Colors.greenAccent),
             onPressed: () async {
-              if (WhatsAppService.link(barbeiro.telefone) == null) {
+              if (WhatsAppService.link(barbeiro.whatsapp) == null) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(
@@ -213,7 +220,7 @@ class _HomeScreenState extends State<HomeScreen> {
               }
               try {
                 final abriu = await WhatsAppService.abrirConversa(
-                  barbeiro.telefone,
+                  barbeiro.whatsapp,
                 );
                 if (context.mounted && !abriu) {
                   ScaffoldMessenger.of(context).showSnackBar(
