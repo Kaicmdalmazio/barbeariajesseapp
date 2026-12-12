@@ -48,6 +48,9 @@ class AgendaRemotaService {
     required int duracaoMinutos,
   }) async {
     _clienteId();
+    final abertura =
+        BarbeiroController.obterPorId(barbeiroId)?.horarios[data.weekday]?[0] ??
+        510;
     final retrato = await _agenda(
       barbeiroId,
       data,
@@ -58,6 +61,7 @@ class AgendaRemotaService {
           duracaoMinutos: duracaoMinutos,
           ocupacoes: const [],
           agora: HorarioBarbearia.agora(),
+          aberturaMinutos: abertura,
         )
         .where(
           (inicio) => AgendaSlots.livres(
@@ -83,11 +87,13 @@ class AgendaRemotaService {
       0,
       (total, servico) => total + servico.duracaoMinutos,
     );
+    if (!barbeiro.trabalhaNoHorario(inicio, minutos)) return null;
     if (!AgendaRegras.horarioLivre(
       inicio: inicio,
       duracaoMinutos: minutos,
       ocupacoes: const [],
       agora: HorarioBarbearia.agora(),
+      aberturaMinutos: barbeiro.horarios[inicio.weekday]?[0] ?? 510,
     )) {
       return null;
     }
@@ -109,6 +115,7 @@ class AgendaRemotaService {
             duracaoMinutos: minutos,
             ocupacoes: const [],
             agora: HorarioBarbearia.agora(),
+            aberturaMinutos: barbeiro.horarios[inicio.weekday]?[0] ?? 510,
           ) ||
           !AgendaSlots.livres(ocupados, slots)) {
         return null;

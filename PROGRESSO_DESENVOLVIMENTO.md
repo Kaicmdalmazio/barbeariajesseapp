@@ -136,11 +136,15 @@ Atualizado em 12/12/2026. Projeto Flutter existente na branch
 - `lib/model/barbeiro_model.dart`, `lib/service/catalogo_service.dart` e
   `lib/service/agenda_app_service.dart`: expediente por dia, pausa e folgas
   por profissional; horários fora dessas faixas são filtrados antes da reserva.
+- `lib/core/agenda_regras.dart`, `lib/service/agenda_service.dart` e
+  `lib/service/agenda_remota_service.dart`: a grade começa na abertura
+  individual, e a confirmação repete essa validação.
 - `lib/view/gerenciar_barbeiros_screen.dart` e
   `lib/service/barbeiro_admin_service.dart`: edição e validação dessa agenda.
 - `firestore.rules`: validação do expediente também no servidor preparada
-  localmente. Ainda não publicada; a versão ativa continua sendo a regra de
-  cadastro e edição de barbeiros sem os novos campos de agenda.
+  e publicada em 12/12/2026. O Console confirmou a nova versão ativa. Ainda
+  falta testar a gravação de um horário real pelo aplicativo no emulador.
+  Após a correção da abertura individual, 22 testes passaram.
 
 - `lib/view/gerenciar_barbeiros_screen.dart` e `lib/view/admin_screen.dart`:
   lista, cadastro e edição dos barbeiros no painel administrativo.
@@ -246,8 +250,8 @@ Atualizado em 12/12/2026. Projeto Flutter existente na branch
    O catálogo atualizado aparece nas telas do cliente; barbeiros inativos não
    entram na seleção e continuam reconhecidos no histórico. A regra local de
    escrita administrativa foi publicada no Firebase. A edição de dias e
-   horários individuais, pausa diária e folgas está implementada localmente;
-   falta publicar a ampliação da regra do Firestore antes de usar esses campos.
+   horários individuais, pausa diária e folgas está implementada e a regra
+   correspondente foi publicada no Firestore.
    Bloqueios de horas avulsas e upload de foto ainda faltam nesta etapa.
 6. Gerenciamento de serviços: pendente.
 7. Gerenciamento de horários: pendente.

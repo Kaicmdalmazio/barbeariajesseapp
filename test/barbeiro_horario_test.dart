@@ -1,4 +1,5 @@
 import 'package:barbeshop/model/barbeiro_model.dart';
+import 'package:barbeshop/core/agenda_regras.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -42,6 +43,27 @@ void main() {
     expect(
       barbeiro.trabalhaNoHorario(DateTime.utc(2026, 12, 19, 9), 40),
       isFalse,
+    );
+  });
+
+  test('grade começa na abertura individual do barbeiro', () {
+    final horarios = AgendaRegras.horariosDisponiveis(
+      data: DateTime.utc(2026, 12, 14),
+      duracaoMinutos: 40,
+      ocupacoes: const [],
+      aberturaMinutos: 540,
+      agora: DateTime.utc(2026, 12, 13),
+    );
+    expect(horarios.first, DateTime.utc(2026, 12, 14, 9));
+    expect(
+      AgendaRegras.horarioLivre(
+        inicio: horarios.first,
+        duracaoMinutos: 40,
+        ocupacoes: const [],
+        aberturaMinutos: 540,
+        agora: DateTime.utc(2026, 12, 13),
+      ),
+      isTrue,
     );
   });
 }

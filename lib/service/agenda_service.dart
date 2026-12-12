@@ -109,10 +109,14 @@ class AgendaService {
     required String barbeiroId,
     required int duracaoMinutos,
   }) {
+    final abertura =
+        BarbeiroController.obterPorId(barbeiroId)?.horarios[data.weekday]?[0] ??
+        510;
     return AgendaRegras.horariosDisponiveis(
       data: data,
       duracaoMinutos: duracaoMinutos,
       ocupacoes: _ocupacoes(barbeiroId),
+      aberturaMinutos: abertura,
     );
   }
 
@@ -132,10 +136,13 @@ class AgendaService {
       (total, servico) => total + servico.duracaoMinutos,
     );
 
+    if (!barbeiro.trabalhaNoHorario(inicio, minutos)) return null;
+
     if (!AgendaRegras.horarioLivre(
       inicio: inicio,
       duracaoMinutos: minutos,
       ocupacoes: _ocupacoes(barbeiro.id),
+      aberturaMinutos: barbeiro.horarios[inicio.weekday]?[0] ?? 510,
     )) {
       return null;
     }

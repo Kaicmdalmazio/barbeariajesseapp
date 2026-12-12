@@ -6,9 +6,22 @@ class IntervaloOcupado {
 }
 
 class AgendaRegras {
-  static DateTime abertura(DateTime dia) => dia.isUtc
-      ? DateTime.utc(dia.year, dia.month, dia.day, 8, 30)
-      : DateTime(dia.year, dia.month, dia.day, 8, 30);
+  static DateTime abertura(DateTime dia, {int aberturaMinutos = 510}) =>
+      dia.isUtc
+      ? DateTime.utc(
+          dia.year,
+          dia.month,
+          dia.day,
+          aberturaMinutos ~/ 60,
+          aberturaMinutos % 60,
+        )
+      : DateTime(
+          dia.year,
+          dia.month,
+          dia.day,
+          aberturaMinutos ~/ 60,
+          aberturaMinutos % 60,
+        );
 
   static DateTime? fechamento(DateTime dia) {
     if (dia.weekday == DateTime.sunday) return null;
@@ -18,14 +31,20 @@ class AgendaRegras {
         : DateTime(dia.year, dia.month, dia.day, hora);
   }
 
-  static bool inicioNaGrade(DateTime inicio, int duracaoMinutos) {
+  static bool inicioNaGrade(
+    DateTime inicio,
+    int duracaoMinutos, {
+    int aberturaMinutos = 510,
+  }) {
     if (duracaoMinutos <= 0 ||
         inicio.second != 0 ||
         inicio.millisecond != 0 ||
         inicio.microsecond != 0) {
       return false;
     }
-    final diferenca = inicio.difference(abertura(inicio)).inMinutes;
+    final diferenca = inicio
+        .difference(abertura(inicio, aberturaMinutos: aberturaMinutos))
+        .inMinutes;
     return diferenca >= 0 && diferenca % duracaoMinutos == 0;
   }
 
@@ -34,8 +53,15 @@ class AgendaRegras {
     required int duracaoMinutos,
     required Iterable<IntervaloOcupado> ocupacoes,
     DateTime? agora,
+    int aberturaMinutos = 510,
   }) {
-    if (!inicioNaGrade(inicio, duracaoMinutos)) return false;
+    if (!inicioNaGrade(
+      inicio,
+      duracaoMinutos,
+      aberturaMinutos: aberturaMinutos,
+    )) {
+      return false;
+    }
     final fecha = fechamento(inicio);
     if (fecha == null) return false;
     final fim = inicio.add(Duration(minutes: duracaoMinutos));
@@ -53,17 +79,19 @@ class AgendaRegras {
     required int duracaoMinutos,
     required Iterable<IntervaloOcupado> ocupacoes,
     DateTime? agora,
+    int aberturaMinutos = 510,
   }) {
     final fecha = fechamento(data);
     if (fecha == null || duracaoMinutos <= 0) return [];
     final horarios = <DateTime>[];
-    var inicio = abertura(data);
+    var inicio = abertura(data, aberturaMinutos: aberturaMinutos);
     while (!inicio.add(Duration(minutes: duracaoMinutos)).isAfter(fecha)) {
       if (horarioLivre(
         inicio: inicio,
         duracaoMinutos: duracaoMinutos,
         ocupacoes: ocupacoes,
         agora: agora,
+        aberturaMinutos: aberturaMinutos,
       )) {
         horarios.add(inicio);
       }

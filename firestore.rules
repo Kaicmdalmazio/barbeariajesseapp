@@ -1,4 +1,4 @@
-// Agenda individual em rascunho; publicar antes de usar a nova edição de horários.
+// Regras da agenda individual e gestão de barbeiros publicadas em 12/12/2026.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
