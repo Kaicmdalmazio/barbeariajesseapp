@@ -266,8 +266,12 @@ Atualizado em 12/12/2026. Projeto Flutter existente na branch
    precisam ser atribuídos a um barbeiro. Serviços inativos saem da seleção do
    cliente. A regra de escrita administrativa foi publicada no Firebase em
    12/12/2026; o Console confirmou a nova versão ativa. Análise sem problemas,
-   24 testes passaram e o APK de depuração compilou. A gravação de um serviço
-   pelo aplicativo ainda precisa ser conferida no emulador.
+   24 testes passaram e o APK de depuração compilou. Em 12/12/2026, o APK foi
+   instalado no emulador e a conta administradora salvou o serviço Barba com
+   os valores atuais. A tela voltou à lista e recarregou R$ 40,00, 20 minutos
+   e status ativo do Firestore, sem erro. O emulador ainda tem uma instalação
+   antiga com ícone Flutter; este teste usou o aplicativo com ícone do logotipo
+   Jessé Barbearia.
 7. Gerenciamento de horários: pendente.
 8. Gerenciamento de agendamentos: pendente.
 9. Revisão da interface: pendente.
