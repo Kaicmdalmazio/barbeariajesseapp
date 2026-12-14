@@ -185,49 +185,46 @@ service cloud.firestore {
       return [i, i+1, i+2, i+3, i+4, i+5, i+6, i+7, i+8, i+9,
         i+10, i+11, i+12, i+13, i+14, i+15, i+16, i+17, i+18][0:quantidade];
     }
-    function servicoValido(ids, i) {
-      return i >= ids.size() || (
-        get(servicoPath(ids[i])).data.ativo == true
-        && get(servicoPath(ids[i])).data.duracaoMinutos is int
-        && get(servicoPath(ids[i])).data.duracaoMinutos > 0
-        && get(servicoPath(ids[i])).data.duracaoMinutos % 5 == 0
-        && get(servicoPath(ids[i])).data.preco is number
-        && get(servicoPath(ids[i])).data.preco >= 0
-      );
+    function dadosServico(ids, i) {
+      return i < ids.size() ? get(servicoPath(ids[i])).data
+        : {'ativo': true, 'duracaoMinutos': 0, 'preco': 0, 'idsComponentes': []};
     }
-    function minutos(ids, i) {
-      return i < ids.size() ? get(servicoPath(ids[i])).data.duracaoMinutos : 0;
+    function servicoValido(s) {
+      return s.ativo == true
+        && s.duracaoMinutos is int
+        && s.duracaoMinutos > 0
+        && s.duracaoMinutos % 5 == 0
+        && s.preco is number
+        && s.preco >= 0;
     }
-    function preco(ids, i) {
-      return i < ids.size() ? get(servicoPath(ids[i])).data.preco : 0;
-    }
-    function componentes(ids, i) {
-      let id = ids[i];
-      let incluidos = get(servicoPath(id)).data.idsComponentes;
+    function componentes(s, id) {
+      let incluidos = s.idsComponentes;
       return incluidos.size() == 0 ? [id] : incluidos;
-    }
-    function semRepeticao(ids, i, j) {
-      return i >= ids.size() || j >= ids.size()
-        || !componentes(ids, i).hasAny(componentes(ids, j));
-    }
-    function barbeiroRealiza(ids, i, barbeiro) {
-      return i >= ids.size() || barbeiro.idsServicos.hasAll(componentes(ids, i));
     }
     function catalogoValido(d) {
       let ids = d.servicoIds;
       let barbeiro = get(barbeiroPath(d.barbeiroId)).data;
+      let s0 = dadosServico(ids, 0);
+      let s1 = dadosServico(ids, 1);
+      let s2 = dadosServico(ids, 2);
+      let s3 = dadosServico(ids, 3);
+      let c0 = componentes(s0, ids[0]);
+      let c1 = ids.size() > 1 ? componentes(s1, ids[1]) : [];
+      let c2 = ids.size() > 2 ? componentes(s2, ids[2]) : [];
+      let c3 = ids.size() > 3 ? componentes(s3, ids[3]) : [];
       return barbeiro.ativo == true
-        && barbeiroRealiza(ids, 0, barbeiro)
-        && barbeiroRealiza(ids, 1, barbeiro)
-        && barbeiroRealiza(ids, 2, barbeiro)
-        && barbeiroRealiza(ids, 3, barbeiro)
-        && servicoValido(ids, 0) && servicoValido(ids, 1)
-        && servicoValido(ids, 2) && servicoValido(ids, 3)
-        && semRepeticao(ids, 0, 1) && semRepeticao(ids, 0, 2)
-        && semRepeticao(ids, 0, 3) && semRepeticao(ids, 1, 2)
-        && semRepeticao(ids, 1, 3) && semRepeticao(ids, 2, 3)
-        && d.quantidadeSlots * 5 == minutos(ids, 0) + minutos(ids, 1) + minutos(ids, 2) + minutos(ids, 3)
-        && d.precoTotal == preco(ids, 0) + preco(ids, 1) + preco(ids, 2) + preco(ids, 3);
+        && barbeiro.idsServicos.hasAll(c0)
+        && barbeiro.idsServicos.hasAll(c1)
+        && barbeiro.idsServicos.hasAll(c2)
+        && barbeiro.idsServicos.hasAll(c3)
+        && servicoValido(s0)
+        && (ids.size() <= 1 || servicoValido(s1))
+        && (ids.size() <= 2 || servicoValido(s2))
+        && (ids.size() <= 3 || servicoValido(s3))
+        && !c0.hasAny(c1) && !c0.hasAny(c2) && !c0.hasAny(c3)
+        && !c1.hasAny(c2) && !c1.hasAny(c3) && !c2.hasAny(c3)
+        && d.quantidadeSlots * 5 == s0.duracaoMinutos + s1.duracaoMinutos + s2.duracaoMinutos + s3.duracaoMinutos
+        && d.precoTotal == s0.preco + s1.preco + s2.preco + s3.preco;
     }
     function expedienteIndividual(d, local) {
       let barbeiro = get(barbeiroPath(d.barbeiroId)).data;

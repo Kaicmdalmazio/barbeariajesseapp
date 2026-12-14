@@ -165,7 +165,8 @@ class _AgendamentoScreenState extends State<AgendamentoScreen> {
       if (mounted && _dataSelecionada == data) {
         setState(() => _horarios = horarios);
       }
-    } catch (_) {
+    } catch (erro, pilha) {
+      debugPrint('Falha ao consultar horários: $erro\n$pilha');
       if (mounted) {
         setState(
           () => _erroHorarios = 'Não foi possível consultar os horários.',
@@ -207,7 +208,8 @@ class _AgendamentoScreenState extends State<AgendamentoScreen> {
         servicos: _selecao.selecionados,
         inicio: horario,
       );
-    } catch (_) {
+    } catch (erro, pilha) {
+      debugPrint('Falha ao confirmar agendamento: $erro\n$pilha');
       if (mounted) {
         _avisar(
           'Não foi possível confirmar. Atualize os horários e tente novamente.',
