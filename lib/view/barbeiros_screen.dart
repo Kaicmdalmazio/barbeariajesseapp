@@ -1,58 +1,172 @@
 import 'package:flutter/material.dart';
 import '../controller/barbeiro_controller.dart';
 import '../model/barbeiro_model.dart';
+import '../service/avaliacao_service.dart';
+import '../service/catalogo_service.dart';
+import '../service/whatsapp_service.dart';
 
-class BarbeirosScreen extends StatelessWidget {
+class BarbeirosScreen extends StatefulWidget {
   const BarbeirosScreen({super.key});
 
+  @override
+  State<BarbeirosScreen> createState() => _BarbeirosScreenState();
+}
+
+class _BarbeirosScreenState extends State<BarbeirosScreen> {
   static const Color dourado = Color(0xFFD9AB62);
   static const Color fundo = Color(0xFF171717);
   static const Color cartao = Color(0xFF292929);
 
+  @override
+  void initState() {
+    super.initState();
+    CatalogoService.buscar()
+        .timeout(const Duration(seconds: 6))
+        .then((catalogo) {
+          if (!mounted) return;
+          CatalogoService.aplicar(catalogo);
+          setState(() {});
+        })
+        .catchError((Object _) {
+          // Mantém o último catálogo carregado se a rede falhar.
+        });
+    AvaliacaoService.atualizarReservas()
+        .then((_) {
+          if (mounted) setState(() {});
+        })
+        .catchError((Object _) {
+          // A tela de barbeiros continua disponível quando a agenda está offline.
+        });
+  }
+
   void _avisar(BuildContext context, String mensagem) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(mensagem)),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(mensagem)));
   }
 
   // Abre uma conversa pelo WhatsApp.
-  void _abrirWhatsApp(
-    BuildContext context,
-    BarbeiroModel barbeiro,
-  ) {
+  Future<void> _abrirWhatsApp(BarbeiroModel barbeiro) async {
+    if (WhatsAppService.link(barbeiro.whatsapp) == null) {
+      _avisar(context, 'WhatsApp de ${barbeiro.nome} ainda não cadastrado.');
+      return;
+    }
+    try {
+      final abriu = await WhatsAppService.abrirConversa(barbeiro.whatsapp);
+      if (mounted && !abriu) {
+        _avisar(context, 'Não foi possível abrir o WhatsApp.');
+      }
+    } catch (_) {
+      if (mounted) _avisar(context, 'Não foi possível abrir o WhatsApp.');
+    }
+  }
+
+  Future<void> _avaliarBarbeiro(BarbeiroModel barbeiro) async {
+    String? reservaId;
+    try {
+      await AvaliacaoService.atualizarReservas();
+      reservaId = AvaliacaoService.reservaPendente(barbeiro.id)?.id;
+    } catch (_) {
+      if (mounted) {
+        _avisar(context, 'Não foi possível consultar seus atendimentos.');
+      }
+      return;
+    }
+    if (!mounted) return;
+    if (reservaId == null) {
+      _avisar(
+        context,
+        'Você poderá avaliar ${barbeiro.nome} após um atendimento concluído.',
+      );
+      return;
+    }
+    var notaSelecionada = 0;
+    final nota = await showDialog<int>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, atualizarDialogo) => AlertDialog(
+          backgroundColor: cartao,
+          title: Text('Avaliar ${barbeiro.nome}'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('Como foi sua experiência?'),
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(5, (index) {
+                  final valor = index + 1;
+                  return IconButton(
+                    tooltip: '$valor ${valor == 1 ? 'estrela' : 'estrelas'}',
+                    onPressed: () =>
+                        atualizarDialogo(() => notaSelecionada = valor),
+                    icon: Icon(
+                      valor <= notaSelecionada ? Icons.star : Icons.star_border,
+                      color: dourado,
+                      size: 32,
+                    ),
+                  );
+                }),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('CANCELAR'),
+            ),
+            ElevatedButton(
+              onPressed: notaSelecionada == 0
+                  ? null
+                  : () => Navigator.pop(context, notaSelecionada),
+              child: const Text('ENVIAR'),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (!mounted || nota == null) return;
+    bool salva;
+    try {
+      final reserva = AvaliacaoService.reservaPendente(barbeiro.id);
+      salva =
+          reserva != null && await AvaliacaoService.registrar(reserva, nota);
+    } catch (_) {
+      salva = false;
+    }
+    if (!mounted) return;
+    setState(() {});
     _avisar(
       context,
-      'WhatsApp de ${barbeiro.nome} será conectado posteriormente.',
+      salva
+          ? 'Obrigado por avaliar ${barbeiro.nome}!'
+          : 'Não foi possível salvar a avaliação. Tente novamente.',
     );
   }
 
-  Widget _cardBarbeiro(
-    BuildContext context,
-    BarbeiroModel barbeiro,
-  ) {
+  Widget _cardBarbeiro(BuildContext context, BarbeiroModel barbeiro) {
+    final media = AvaliacaoService.media(barbeiro.id);
     return Card(
       color: cartao,
       margin: const EdgeInsets.only(bottom: 16),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.all(16),
 
         child: Column(
           children: [
-
             Row(
               children: [
-
-                const CircleAvatar(
+                CircleAvatar(
                   radius: 30,
                   backgroundColor: Color(0xFF49351F),
-                  child: Icon(
-                    Icons.person,
-                    size: 35,
-                    color: dourado,
-                  ),
+                  backgroundImage: barbeiro.fotoUrl.isNotEmpty
+                      ? NetworkImage(barbeiro.fotoUrl)
+                      : null,
+                  child: barbeiro.fotoUrl.isEmpty
+                      ? const Icon(Icons.person, size: 35, color: dourado)
+                      : null,
                 ),
 
                 const SizedBox(width: 14),
@@ -61,7 +175,6 @@ class BarbeirosScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-
                       Text(
                         barbeiro.nome,
                         style: const TextStyle(
@@ -74,7 +187,9 @@ class BarbeirosScreen extends StatelessWidget {
                       const SizedBox(height: 5),
 
                       Text(
-                        barbeiro.especialidade,
+                        barbeiro.descricao.isEmpty
+                            ? barbeiro.especialidade
+                            : barbeiro.descricao,
                         style: const TextStyle(
                           color: Colors.white70,
                           fontSize: 12,
@@ -85,19 +200,13 @@ class BarbeirosScreen extends StatelessWidget {
 
                       Row(
                         children: [
-                          const Icon(
-                            Icons.star,
-                            color: dourado,
-                            size: 17,
-                          ),
+                          const Icon(Icons.star, color: dourado, size: 17),
 
                           const SizedBox(width: 4),
 
                           Text(
-                            barbeiro.avaliacao.toStringAsFixed(1),
-                            style: const TextStyle(
-                              color: dourado,
-                            ),
+                            media?.toStringAsFixed(1) ?? 'Sem avaliações',
+                            style: const TextStyle(color: dourado),
                           ),
                         ],
                       ),
@@ -107,7 +216,7 @@ class BarbeirosScreen extends StatelessWidget {
 
                 IconButton(
                   onPressed: () {
-                    _abrirWhatsApp(context, barbeiro);
+                    _abrirWhatsApp(barbeiro);
                   },
                   icon: const Icon(
                     Icons.chat_outlined,
@@ -123,26 +232,17 @@ class BarbeirosScreen extends StatelessWidget {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: () {
-                  _avisar(
-                    context,
-                    '${barbeiro.nome} selecionado!',
-                  );
-                },
+                onPressed: () => _avaliarBarbeiro(barbeiro),
 
                 style: ElevatedButton.styleFrom(
                   backgroundColor: dourado,
                   foregroundColor: fundo,
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 14,
-                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
                 ),
 
                 child: const Text(
-                  'ESCOLHER BARBEIRO',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                  ),
+                  'AVALIAR BARBEIRO',
+                  style: TextStyle(fontWeight: FontWeight.bold),
                 ),
               ),
             ),
@@ -154,9 +254,7 @@ class BarbeirosScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-
-    final List<BarbeiroModel> barbeiros =
-        BarbeiroController.listarBarbeiros();
+    final List<BarbeiroModel> barbeiros = BarbeiroController.listarBarbeiros();
 
     return Scaffold(
       backgroundColor: fundo,
@@ -164,7 +262,7 @@ class BarbeirosScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: fundo,
         foregroundColor: Colors.white,
-        title: const Text('Escolher Barbeiro'),
+        title: const Text('Nossos Barbeiros'),
         centerTitle: true,
       ),
 
@@ -175,7 +273,6 @@ class BarbeirosScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-
               const Text(
                 'Nossos profissionais',
                 style: TextStyle(
@@ -188,20 +285,13 @@ class BarbeirosScreen extends StatelessWidget {
               const SizedBox(height: 8),
 
               const Text(
-                'Escolha o profissional que deseja atendê-lo.',
-                style: TextStyle(
-                  color: Colors.white70,
-                ),
+                'Conheça nossa equipe e conte como foi seu atendimento.',
+                style: TextStyle(color: Colors.white70),
               ),
 
               const SizedBox(height: 24),
 
-              ...barbeiros.map(
-                (barbeiro) => _cardBarbeiro(
-                  context,
-                  barbeiro,
-                ),
-              ),
+              ...barbeiros.map((barbeiro) => _cardBarbeiro(context, barbeiro)),
             ],
           ),
         ),

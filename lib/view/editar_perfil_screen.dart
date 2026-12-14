@@ -1,28 +1,27 @@
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../core/celular.dart';
 
 class EditarPerfilScreen extends StatefulWidget {
-
   // Dados recebidos da tela Meu Perfil.
   final String nome;
   final String email;
   final String telefone;
+  final bool emailEditavel;
 
   const EditarPerfilScreen({
     super.key,
     required this.nome,
     required this.email,
     required this.telefone,
+    this.emailEditavel = true,
   });
 
   @override
-  State<EditarPerfilScreen> createState() =>
-      _EditarPerfilScreenState();
+  State<EditarPerfilScreen> createState() => _EditarPerfilScreenState();
 }
 
-class _EditarPerfilScreenState
-    extends State<EditarPerfilScreen> {
-
+class _EditarPerfilScreenState extends State<EditarPerfilScreen> {
   static const Color _dourado = Color(0xFFD9AB62);
   static const Color _fundo = Color(0xFF171717);
 
@@ -37,24 +36,17 @@ class _EditarPerfilScreenState
     super.initState();
 
     // Preenche os campos com os dados recebidos.
-    _nomeController = TextEditingController(
-      text: widget.nome,
-    );
+    _nomeController = TextEditingController(text: widget.nome);
 
-    _emailController = TextEditingController(
-      text: widget.email,
-    );
+    _emailController = TextEditingController(text: widget.email);
 
     _telefoneController = TextEditingController(
-      text: widget.telefone,
+      text: Celular.somenteDigitos(widget.telefone),
     );
   }
 
   // Configuração visual dos campos.
-  InputDecoration _decoracao(
-      String dica,
-      IconData icone,
-      ) {
+  InputDecoration _decoracao(String dica, IconData icone) {
     return InputDecoration(
       hintText: dica,
       prefixIcon: Icon(icone),
@@ -70,13 +62,11 @@ class _EditarPerfilScreenState
   // Valida e retorna os dados atualizados.
   void _salvar() {
     if (_formKey.currentState!.validate()) {
-
       Navigator.pop(context, <String, String>{
         'nome': _nomeController.text.trim(),
         'email': _emailController.text.trim(),
-        'telefone': _telefoneController.text.trim(),
+        'telefone': Celular.somenteDigitos(_telefoneController.text),
       });
-
     }
   }
 
@@ -109,15 +99,10 @@ class _EditarPerfilScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-
                 const CircleAvatar(
                   radius: 45,
                   backgroundColor: Color(0xFF362C20),
-                  child: Icon(
-                    Icons.person,
-                    color: _dourado,
-                    size: 55,
-                  ),
+                  child: Icon(Icons.person, color: _dourado, size: 55),
                 ),
 
                 const SizedBox(height: 16),
@@ -125,10 +110,7 @@ class _EditarPerfilScreenState
                 const Text(
                   'Editar informações pessoais',
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                 ),
 
                 const SizedBox(height: 32),
@@ -145,8 +127,7 @@ class _EditarPerfilScreenState
                   ),
 
                   validator: (valor) {
-                    if (valor == null ||
-                        valor.trim().length < 3) {
+                    if (valor == null || valor.trim().length < 3) {
                       return 'Informe um nome válido';
                     }
                     return null;
@@ -156,28 +137,21 @@ class _EditarPerfilScreenState
                 const SizedBox(height: 20),
 
                 // TELEFONE
-                const Text('Telefone'),
+                const Text('Celular com DDD'),
                 const SizedBox(height: 8),
 
                 TextFormField(
                   controller: _telefoneController,
                   keyboardType: TextInputType.phone,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(11),
+                  ],
                   decoration: _decoracao(
-                    '(27) 99999-9999',
+                    '27999999999 (11 dígitos)',
                     Icons.phone_outlined,
                   ),
-
-                  validator: (valor) {
-                    final numeros = (valor ?? '')
-                        .replaceAll(RegExp(r'\D'), '');
-
-                    if (numeros.length != 10 &&
-                        numeros.length != 11) {
-                      return 'Informe um telefone com DDD';
-                    }
-
-                    return null;
-                  },
+                  validator: Celular.validar,
                 ),
 
                 const SizedBox(height: 20),
@@ -188,6 +162,7 @@ class _EditarPerfilScreenState
 
                 TextFormField(
                   controller: _emailController,
+                  enabled: widget.emailEditavel,
                   keyboardType: TextInputType.emailAddress,
                   decoration: _decoracao(
                     'Digite seu e-mail',
@@ -218,9 +193,7 @@ class _EditarPerfilScreenState
                   style: ElevatedButton.styleFrom(
                     backgroundColor: _dourado,
                     foregroundColor: _fundo,
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 16,
-                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
                   ),
                 ),
 
@@ -233,7 +206,6 @@ class _EditarPerfilScreenState
                   },
                   child: const Text('CANCELAR'),
                 ),
-
               ],
             ),
           ),

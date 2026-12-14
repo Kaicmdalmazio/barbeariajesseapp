@@ -1,10 +1,37 @@
 import 'package:flutter/material.dart';
 import '../controller/servico_controller.dart';
 import '../model/servico_model.dart';
+import '../service/catalogo_service.dart';
 import 'agendamento_screen.dart';
 
-class ServicosScreen extends StatelessWidget {
+class ServicosScreen extends StatefulWidget {
   const ServicosScreen({super.key});
+
+  @override
+  State<ServicosScreen> createState() => _ServicosScreenState();
+}
+
+class _ServicosScreenState extends State<ServicosScreen> {
+  List<ServicoModel> _servicos = ServicoController.listarServicos();
+
+  @override
+  void initState() {
+    super.initState();
+    _atualizarCatalogo();
+  }
+
+  Future<void> _atualizarCatalogo() async {
+    try {
+      final catalogo = await CatalogoService.buscar().timeout(
+        const Duration(seconds: 6),
+      );
+      if (!mounted) return;
+      CatalogoService.aplicar(catalogo);
+      setState(() => _servicos = ServicoController.listarServicos());
+    } catch (_) {
+      // Exibe o último catálogo disponível se a rede falhar.
+    }
+  }
 
   static const Color dourado = Color(0xFFD9AB62);
   static const Color fundo = Color(0xFF171717);
@@ -20,20 +47,16 @@ class ServicosScreen extends StatelessWidget {
     return Card(
       color: cartao,
       margin: const EdgeInsets.only(bottom: 16),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.all(18),
 
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-
                 Expanded(
                   child: Text(
                     servico.nome,
@@ -60,30 +83,28 @@ class ServicosScreen extends StatelessWidget {
 
             Text(
               servico.descricao,
-              style: const TextStyle(
-                color: Colors.white70,
-                fontSize: 14,
-              ),
+              style: const TextStyle(color: Colors.white70, fontSize: 14),
             ),
+
+            if (servico.idsComponentes.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Inclui: ${servico.idsComponentes.map((id) => ServicoController.obterPorId(id)?.nome ?? id).join(', ')}',
+                style: const TextStyle(color: Colors.white70, fontSize: 13),
+              ),
+            ],
 
             const SizedBox(height: 14),
 
             Row(
               children: [
-                const Icon(
-                  Icons.access_time,
-                  color: dourado,
-                  size: 18,
-                ),
+                const Icon(Icons.access_time, color: dourado, size: 18),
 
                 const SizedBox(width: 8),
 
                 Text(
                   servico.duracao,
-                  style: const TextStyle(
-                    color: Colors.white60,
-                    fontSize: 13,
-                  ),
+                  style: const TextStyle(color: Colors.white60, fontSize: 13),
                 ),
               ],
             ),
@@ -95,11 +116,12 @@ class ServicosScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-
+    final ordenados = [..._servicos]
+      ..sort((a, b) {
+        final grupo = a.categoria.compareTo(b.categoria);
+        return grupo != 0 ? grupo : a.nome.compareTo(b.nome);
+      });
     // Busca os serviços através do Controller.
-    final List<ServicoModel> servicos =
-        ServicoController.listarServicos();
-
     return Scaffold(
       backgroundColor: fundo,
 
@@ -117,7 +139,6 @@ class ServicosScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-
               const Text(
                 'Nossos Serviços',
                 style: TextStyle(
@@ -131,17 +152,33 @@ class ServicosScreen extends StatelessWidget {
 
               const Text(
                 'Escolha o serviço ideal para você.',
-                style: TextStyle(
-                  color: Colors.white70,
-                  fontSize: 14,
-                ),
+                style: TextStyle(color: Colors.white70, fontSize: 14),
               ),
 
               const SizedBox(height: 25),
 
               // Gera automaticamente um cartão para cada serviço.
-              ...servicos.map(
-                (servico) => _cardServico(servico),
+              ...ordenados.map(
+                (servico) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (ordenados.indexOf(servico) == 0 ||
+                        ordenados[ordenados.indexOf(servico) - 1].categoria !=
+                            servico.categoria)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Text(
+                          servico.categoria,
+                          style: const TextStyle(
+                            color: dourado,
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    _cardServico(servico),
+                  ],
+                ),
               ),
 
               const SizedBox(height: 15),
@@ -162,9 +199,7 @@ class ServicosScreen extends StatelessWidget {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: dourado,
                     foregroundColor: fundo,
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 16,
-                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -172,10 +207,7 @@ class ServicosScreen extends StatelessWidget {
 
                   child: const Text(
                     'AGENDAR HORÁRIO',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
-                    ),
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                   ),
                 ),
               ),

@@ -1,0 +1,58 @@
+{
+  "servicos": {
+    "corte": {
+      "nome": "Corte de Cabelo",
+      "descricao": "Corte de cabelo",
+      "preco": 45,
+      "duracao": "30 a 40 minutos",
+      "duracaoMinutos": 40,
+      "idsComponentes": [],
+      "ativo": true
+    },
+    "barba": {
+      "nome": "Barba",
+      "descricao": "Barba",
+      "preco": 40,
+      "duracao": "20 minutos",
+      "duracaoMinutos": 20,
+      "idsComponentes": [],
+      "ativo": true
+    },
+    "sobrancelha": {
+      "nome": "Sobrancelha",
+      "descricao": "Sobrancelha",
+      "preco": 10,
+      "duracao": "15 minutos",
+      "duracaoMinutos": 15,
+      "idsComponentes": [],
+      "ativo": true
+    },
+    "pigmentacao": {
+      "nome": "Pigmentação",
+      "descricao": "Pigmentação",
+      "preco": 30,
+      "duracao": "20 minutos",
+      "duracaoMinutos": 20,
+      "idsComponentes": [],
+      "ativo": true
+    }
+  },
+  "barbeiros": {
+    "jesse": {
+      "nome": "Jessé Antônio de Jesus",
+      "especialidade": "Todos os serviços",
+      "telefone": "",
+      "avaliacao": 0,
+      "idsServicos": ["corte", "barba", "sobrancelha", "pigmentacao"],
+      "ativo": true
+    },
+    "joao_lucas": {
+      "nome": "João Lucas de Souza",
+      "especialidade": "Todos os serviços",
+      "telefone": "",
+      "avaliacao": 0,
+      "idsServicos": ["corte", "barba", "sobrancelha", "pigmentacao"],
+      "ativo": true
+    }
+  }
+}

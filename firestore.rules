@@ -1,0 +1,389 @@
+// Regras da agenda individual e bloqueios de barbeiros.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function administrador() {
+      return request.auth != null
+        && get(/databases/$(database)/documents/perfis/$(request.auth.uid)).data.papel == 'administrador';
+    }
+    match /perfis/{uid} {
+      function dono() { return request.auth != null && request.auth.uid == uid; }
+      function camposValidos() {
+        return request.resource.data.nome is string
+          && request.resource.data.nome.size() > 0
+          && request.resource.data.nome.size() <= 100
+          && request.resource.data.telefone is string
+          && request.resource.data.telefone.size() <= 30;
+      }
+      allow get: if dono() || administrador();
+      allow list: if false;
+      allow create: if dono()
+        && request.resource.data.keys().hasOnly(['nome', 'telefone', 'email', 'papel', 'criadoEm'])
+        && request.resource.data.keys().hasAll(['nome', 'telefone', 'email', 'papel', 'criadoEm'])
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.papel == 'cliente'
+        && request.resource.data.criadoEm == request.time
+        && camposValidos();
+      allow update: if dono()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome', 'telefone'])
+        && camposValidos();
+      allow delete: if false;
+    }
+    match /servicos/{id} {
+      allow get, list: if request.auth != null;
+      function componenteValido(d, i) {
+        return i >= d.idsComponentes.size() || (
+          d.idsComponentes[i] is string
+          && d.idsComponentes[i] != id
+          && get(servicoPath(d.idsComponentes[i])).data.ativo == true
+          && get(servicoPath(d.idsComponentes[i])).data.idsComponentes.size() == 0
+        );
+      }
+      function camposValidos() {
+        let d = request.resource.data;
+        return d.keys().hasOnly([
+            'nome', 'descricao', 'preco', 'duracao', 'duracaoMinutos',
+            'idsComponentes', 'ativo', 'categoria'
+          ])
+          && d.keys().hasAll([
+            'nome', 'descricao', 'preco', 'duracao', 'duracaoMinutos',
+            'idsComponentes', 'ativo'
+          ])
+          && d.nome is string && d.nome.size() > 0 && d.nome.size() <= 100
+          && d.descricao is string && d.descricao.size() <= 500
+          && d.preco is number && d.preco > 0 && d.preco <= 10000
+          && d.duracao is string && d.duracao.size() > 0 && d.duracao.size() <= 100
+          && d.duracaoMinutos is int && d.duracaoMinutos >= 5
+          && d.duracaoMinutos <= 95 && d.duracaoMinutos % 5 == 0
+          && d.idsComponentes is list && d.idsComponentes.size() <= 4
+          && (d.idsComponentes.size() == 0 || d.idsComponentes.size() >= 2)
+          && d.idsComponentes.toSet().size() == d.idsComponentes.size()
+          && componenteValido(d, 0) && componenteValido(d, 1)
+          && componenteValido(d, 2) && componenteValido(d, 3)
+          && (!('categoria' in d) || (
+            d.categoria is string && d.categoria.size() > 0 && d.categoria.size() <= 50
+          ))
+          && d.ativo is bool;
+      }
+      allow create: if administrador() && camposValidos();
+      allow update: if administrador() && camposValidos();
+      allow delete: if false;
+    }
+    match /barbeiros/{id} {
+      allow get, list: if request.auth != null;
+      function camposValidos() {
+        let d = request.resource.data;
+        return d.keys().hasOnly([
+            'nome', 'especialidade', 'descricao', 'telefone', 'whatsapp',
+            'fotoUrl', 'avaliacao', 'idsServicos', 'ativo',
+            'horarios', 'pausas', 'folgas', 'bloqueios'
+          ])
+          && d.keys().hasAll([
+            'nome', 'especialidade', 'descricao', 'telefone', 'whatsapp',
+            'fotoUrl', 'avaliacao', 'idsServicos', 'ativo',
+            'horarios', 'pausas', 'folgas', 'bloqueios'
+          ])
+          && d.nome is string && d.nome.size() > 0 && d.nome.size() <= 100
+          && d.especialidade is string && d.especialidade.size() <= 500
+          && d.descricao is string && d.descricao.size() <= 500
+          && d.telefone is string && d.telefone.size() <= 30
+          && d.whatsapp is string && d.whatsapp.size() <= 15
+          && d.fotoUrl is string && d.fotoUrl.size() <= 1000
+          && d.avaliacao is number && d.avaliacao >= 0 && d.avaliacao <= 5
+          && d.idsServicos is list && d.idsServicos.size() > 0
+          && d.idsServicos.size() <= 20
+          && d.idsServicos.toSet().size() == d.idsServicos.size()
+          && d.ativo is bool
+          && d.horarios is map
+          && d.horarios.keys().hasOnly(['1', '2', '3', '4', '5', '6'])
+          && d.pausas is map
+          && d.pausas.keys().hasOnly(['1', '2', '3', '4', '5', '6'])
+          && d.folgas is list && d.folgas.size() <= 100
+          && d.bloqueios is map && d.bloqueios.keys().size() <= 100
+          && faixaValida(d.horarios, '1', 1140)
+          && faixaValida(d.horarios, '2', 1140)
+          && faixaValida(d.horarios, '3', 1140)
+          && faixaValida(d.horarios, '4', 1140)
+          && faixaValida(d.horarios, '5', 1140)
+          && faixaValida(d.horarios, '6', 840)
+          && pausaValida(d, '1') && pausaValida(d, '2')
+          && pausaValida(d, '3') && pausaValida(d, '4')
+          && pausaValida(d, '5') && pausaValida(d, '6');
+      }
+      function faixaValida(h, dia, limite) {
+        return !(dia in h) || (h[dia] is list && h[dia].size() == 2
+          && h[dia][0] is int && h[dia][1] is int
+          && h[dia][0] >= 510 && h[dia][0] < h[dia][1]
+          && h[dia][1] <= limite);
+      }
+      function pausaValida(d, dia) {
+        return !(dia in d.pausas) || (dia in d.horarios
+          && d.pausas[dia] is list && d.pausas[dia].size() == 2
+          && d.pausas[dia][0] is int && d.pausas[dia][1] is int
+          && d.pausas[dia][0] >= d.horarios[dia][0]
+          && d.pausas[dia][0] < d.pausas[dia][1]
+          && d.pausas[dia][1] <= d.horarios[dia][1]);
+      }
+      allow create: if administrador()
+        && camposValidos()
+        && request.resource.data.avaliacao == 0;
+      allow update: if administrador()
+        && camposValidos()
+        && request.resource.data.avaliacao == resource.data.avaliacao;
+      allow delete: if false;
+    }
+
+    match /configuracao/{id} {
+      allow get: if id == 'funcionamento' && request.auth != null;
+      allow list, delete: if false;
+      function faixaGeralValida(h, dia, limite) {
+        return !(dia in h) || (h[dia] is list && h[dia].size() == 2
+          && h[dia][0] is int && h[dia][1] is int
+          && h[dia][0] >= 510 && h[dia][0] < h[dia][1]
+          && h[dia][1] <= limite
+          && h[dia][0] % 5 == 0 && h[dia][1] % 5 == 0);
+      }
+      function valido() {
+        let d = request.resource.data;
+        return id == 'funcionamento'
+          && d.keys().hasOnly(['horarios', 'feriados'])
+          && d.keys().hasAll(['horarios', 'feriados'])
+          && d.horarios is map
+          && d.horarios.keys().hasOnly(['1', '2', '3', '4', '5', '6'])
+          && faixaGeralValida(d.horarios, '1', 1140)
+          && faixaGeralValida(d.horarios, '2', 1140)
+          && faixaGeralValida(d.horarios, '3', 1140)
+          && faixaGeralValida(d.horarios, '4', 1140)
+          && faixaGeralValida(d.horarios, '5', 1140)
+          && faixaGeralValida(d.horarios, '6', 840)
+          && d.feriados is list && d.feriados.size() <= 100
+          && d.feriados.toSet().size() == d.feriados.size();
+      }
+      allow create, update: if administrador() && valido();
+    }
+
+    function reservaPath(id) {
+      return /databases/$(database)/documents/reservas/$(id);
+    }
+    function barbeiroPath(id) {
+      return /databases/$(database)/documents/barbeiros/$(id);
+    }
+    function servicoPath(id) {
+      return /databases/$(database)/documents/servicos/$(id);
+    }
+    function agendaId(d) {
+      return d.barbeiroId + '_' + string(d.ano) + '_' + string(d.mes) + '_' + string(d.dia);
+    }
+    function agendaPath(d) {
+      let id = agendaId(d);
+      return /databases/$(database)/documents/agendas/$(id);
+    }
+    function evento(tipo, id) {
+      return {'tipo': tipo, 'reservaId': id};
+    }
+    function slotsEsperados(i, quantidade) {
+      return [i, i+1, i+2, i+3, i+4, i+5, i+6, i+7, i+8, i+9,
+        i+10, i+11, i+12, i+13, i+14, i+15, i+16, i+17, i+18][0:quantidade];
+    }
+    function dadosServico(ids, i) {
+      return i < ids.size() ? get(servicoPath(ids[i])).data
+        : {'ativo': true, 'duracaoMinutos': 0, 'preco': 0, 'idsComponentes': []};
+    }
+    function servicoValido(s) {
+      return s.ativo == true
+        && s.duracaoMinutos is int
+        && s.duracaoMinutos > 0
+        && s.duracaoMinutos % 5 == 0
+        && s.preco is number
+        && s.preco >= 0;
+    }
+    function componentes(s, id) {
+      let incluidos = s.idsComponentes;
+      return incluidos.size() == 0 ? [id] : incluidos;
+    }
+    function catalogoValido(d) {
+      let ids = d.servicoIds;
+      let barbeiro = get(barbeiroPath(d.barbeiroId)).data;
+      let s0 = dadosServico(ids, 0);
+      let s1 = dadosServico(ids, 1);
+      let s2 = dadosServico(ids, 2);
+      let s3 = dadosServico(ids, 3);
+      let c0 = componentes(s0, ids[0]);
+      let c1 = ids.size() > 1 ? componentes(s1, ids[1]) : [];
+      let c2 = ids.size() > 2 ? componentes(s2, ids[2]) : [];
+      let c3 = ids.size() > 3 ? componentes(s3, ids[3]) : [];
+      return barbeiro.ativo == true
+        && barbeiro.idsServicos.hasAll(c0)
+        && barbeiro.idsServicos.hasAll(c1)
+        && barbeiro.idsServicos.hasAll(c2)
+        && barbeiro.idsServicos.hasAll(c3)
+        && servicoValido(s0)
+        && (ids.size() <= 1 || servicoValido(s1))
+        && (ids.size() <= 2 || servicoValido(s2))
+        && (ids.size() <= 3 || servicoValido(s3))
+        && !c0.hasAny(c1) && !c0.hasAny(c2) && !c0.hasAny(c3)
+        && !c1.hasAny(c2) && !c1.hasAny(c3) && !c2.hasAny(c3)
+        && d.quantidadeSlots * 5 == s0.duracaoMinutos + s1.duracaoMinutos + s2.duracaoMinutos + s3.duracaoMinutos
+        && d.precoTotal == s0.preco + s1.preco + s2.preco + s3.preco;
+    }
+    function expedienteIndividual(d, local) {
+      let barbeiro = get(barbeiroPath(d.barbeiroId)).data;
+      let dia = string(local.dayOfWeek());
+      let inicio = 510 + d.indiceInicial * 5;
+      let fim = inicio + d.quantidadeSlots * 5;
+      let data = d.ano * 10000 + d.mes * 100 + d.dia;
+      return !('horarios' in barbeiro) || (
+        dia in barbeiro.horarios
+        && inicio >= barbeiro.horarios[dia][0]
+        && fim <= barbeiro.horarios[dia][1]
+        && !barbeiro.folgas.hasAny([data])
+        && (!('bloqueios' in barbeiro)
+          || !(string(data) in barbeiro.bloqueios)
+          || !barbeiro.bloqueios[string(data)].hasAny(d.slots))
+        && (!(dia in barbeiro.pausas)
+          || fim <= barbeiro.pausas[dia][0]
+          || inicio >= barbeiro.pausas[dia][1])
+      );
+    }
+    function funcionamentoGeral(d, local) {
+      let path = /databases/$(database)/documents/configuracao/funcionamento;
+      let dia = string(local.dayOfWeek());
+      let data = d.ano * 10000 + d.mes * 100 + d.dia;
+      let inicio = 510 + d.indiceInicial * 5;
+      let fim = inicio + d.quantidadeSlots * 5;
+      return !exists(path) || (
+        dia in get(path).data.horarios
+        && !get(path).data.feriados.hasAny([data])
+        && inicio >= get(path).data.horarios[dia][0]
+        && fim <= get(path).data.horarios[dia][1]
+      );
+    }
+    function horarioValido(d) {
+      let local = d.inicio - duration.value(3, 'h');
+      let meiaNoite = timestamp.date(d.ano, d.mes, d.dia);
+      return local.date() == meiaNoite
+        && local.dayOfWeek() != 7
+        && d.indiceInicial >= 0
+        && d.quantidadeSlots >= 1 && d.quantidadeSlots <= 19
+        && d.indiceInicial + d.quantidadeSlots <= (local.dayOfWeek() == 6 ? 66 : 126)
+        && local == meiaNoite + duration.value(510 + d.indiceInicial * 5, 'm')
+        && d.fim == d.inicio + duration.value(d.quantidadeSlots * 5, 'm')
+        && d.inicio > request.time
+        && d.slots == slotsEsperados(d.indiceInicial, d.quantidadeSlots)
+        && expedienteIndividual(d, local)
+        && funcionamentoGeral(d, local);
+    }
+    function diaValido(d, id) {
+      return d.keys().hasOnly(['barbeiroId', 'ano', 'mes', 'dia', 'ocupados', 'eventos'])
+        && d.keys().hasAll(['barbeiroId', 'ano', 'mes', 'dia', 'ocupados', 'eventos'])
+        && d.barbeiroId is string && d.ano is int && d.mes is int && d.dia is int
+        && id == agendaId(d)
+        && d.ocupados is list && d.eventos is list
+        && d.eventos.size() <= 500;
+    }
+    function eventoNovoValido(e, dia, antes) {
+      let depois = getAfter(reservaPath(e.reservaId)).data;
+      return e is map && e.keys().hasOnly(['tipo', 'reservaId'])
+        && e.keys().hasAll(['tipo', 'reservaId'])
+        && e.reservaId is string
+        && (depois.clienteId == request.auth.uid || administrador())
+        && agendaId(depois) == agendaId(dia)
+        && (
+          (e == evento('reservar', e.reservaId)
+            && !exists(reservaPath(e.reservaId))
+            && depois.status == 'confirmado'
+            && !antes.hasAny(depois.slots)
+            && dia.ocupados == antes.concat(depois.slots))
+          || (e == evento('cancelar', e.reservaId)
+            && get(reservaPath(e.reservaId)).data.status == 'confirmado'
+            && depois.status == 'cancelado'
+            && antes.hasAll(depois.slots)
+            && dia.ocupados == antes.removeAll(depois.slots))
+        );
+    }
+
+    match /agendas/{id} {
+      allow get: if request.auth != null;
+      allow list, delete: if false;
+      allow create: if request.auth != null
+        && diaValido(request.resource.data, id)
+        && request.resource.data.eventos.size() == 1
+        && eventoNovoValido(request.resource.data.eventos[0], request.resource.data, []);
+      allow update: if request.auth != null
+        && diaValido(request.resource.data, id)
+        && request.resource.data.barbeiroId == resource.data.barbeiroId
+        && request.resource.data.ano == resource.data.ano
+        && request.resource.data.mes == resource.data.mes
+        && request.resource.data.dia == resource.data.dia
+        && resource.data.ocupados is list && resource.data.eventos is list
+        && request.resource.data.eventos.size() == resource.data.eventos.size() + 1
+        && request.resource.data.eventos[0:resource.data.eventos.size()] == resource.data.eventos
+        && eventoNovoValido(
+          request.resource.data.eventos[resource.data.eventos.size()],
+          request.resource.data, resource.data.ocupados
+        );
+    }
+    match /reservas/{id} {
+      allow get, list: if request.auth != null
+        && (resource.data.clienteId == request.auth.uid || administrador());
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly([
+          'clienteId', 'barbeiroId', 'ano', 'mes', 'dia', 'indiceInicial',
+          'quantidadeSlots', 'slots', 'servicoIds', 'inicio', 'fim', 'precoTotal', 'status'
+        ])
+        && request.resource.data.keys().hasAll([
+          'clienteId', 'barbeiroId', 'ano', 'mes', 'dia', 'indiceInicial',
+          'quantidadeSlots', 'slots', 'servicoIds', 'inicio', 'fim', 'precoTotal', 'status'
+        ])
+        && request.resource.data.clienteId == request.auth.uid
+        && request.resource.data.barbeiroId is string
+        && request.resource.data.ano is int && request.resource.data.mes is int
+        && request.resource.data.dia is int && request.resource.data.indiceInicial is int
+        && request.resource.data.quantidadeSlots is int
+        && request.resource.data.slots is list
+        && request.resource.data.servicoIds is list
+        && request.resource.data.servicoIds.size() >= 1
+        && request.resource.data.servicoIds.size() <= 4
+        && request.resource.data.servicoIds.toSet().size() == request.resource.data.servicoIds.size()
+        && request.resource.data.inicio is timestamp && request.resource.data.fim is timestamp
+        && request.resource.data.precoTotal is number
+        && request.resource.data.status == 'confirmado'
+        && horarioValido(request.resource.data)
+        && catalogoValido(request.resource.data)
+        && getAfter(agendaPath(request.resource.data)).data.eventos.hasAny([evento('reservar', id)]);
+      allow update: if request.auth != null
+        && (resource.data.clienteId == request.auth.uid || administrador())
+        && resource.data.status == 'confirmado'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && ((resource.data.inicio > request.time
+            && request.resource.data.status == 'cancelado'
+            && getAfter(agendaPath(resource.data)).data.eventos.hasAny([evento('cancelar', id)]))
+          || (administrador()
+            && resource.data.fim <= request.time
+            && request.resource.data.status == 'concluido'));
+      allow delete: if false;
+    }
+    match /avaliacoes/{reservaId} {
+      allow get, list: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly([
+          'clienteId', 'barbeiroId', 'nota', 'criadoEm'
+        ])
+        && request.resource.data.keys().hasAll([
+          'clienteId', 'barbeiroId', 'nota', 'criadoEm'
+        ])
+        && request.resource.data.clienteId == request.auth.uid
+        && request.resource.data.nota is int
+        && request.resource.data.nota >= 1 && request.resource.data.nota <= 5
+        && request.resource.data.criadoEm == request.time
+        && get(reservaPath(reservaId)).data.clienteId == request.auth.uid
+        && get(reservaPath(reservaId)).data.barbeiroId == request.resource.data.barbeiroId
+        && get(reservaPath(reservaId)).data.status == 'concluido'
+        && get(reservaPath(reservaId)).data.fim <= request.time;
+      allow update, delete: if false;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,5 +1,9 @@
-
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/services.dart';
+import '../core/celular.dart';
+import '../service/auth_service.dart';
+import 'entrada_screen.dart';
 
 class CadastroScreen extends StatefulWidget {
   const CadastroScreen({super.key});
@@ -9,7 +13,6 @@ class CadastroScreen extends StatefulWidget {
 }
 
 class _CadastroScreenState extends State<CadastroScreen> {
-
   final _formKey = GlobalKey<FormState>();
 
   final _nomeController = TextEditingController();
@@ -20,15 +23,16 @@ class _CadastroScreenState extends State<CadastroScreen> {
 
   bool _mostrarSenha = false;
   bool _mostrarConfirmacao = false;
+  bool _cadastrando = false;
 
   static const _dourado = Color(0xFFD9AB62);
 
   // Configuração visual reutilizada nos campos.
   InputDecoration _decoracao(
-      String dica,
-      IconData icone, {
-        Widget? suffixIcon,
-      }) {
+    String dica,
+    IconData icone, {
+    Widget? suffixIcon,
+  }) {
     return InputDecoration(
       hintText: dica,
       prefixIcon: Icon(icone),
@@ -42,16 +46,66 @@ class _CadastroScreenState extends State<CadastroScreen> {
     );
   }
 
-  // Valida os dados antes de simular o cadastro.
-  void _cadastrar() {
-    if (_formKey.currentState!.validate()) {
+  // Valida os dados antes de criar a conta no Firebase.
+  Future<void> _cadastrar() async {
+    if (!_formKey.currentState!.validate()) return;
+    if (!AuthService.configurado) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Formulário válido! Cadastro ainda não conectado ao banco.',
+            'Cadastro disponível no aplicativo Android com Firebase.',
           ),
         ),
       );
+      return;
+    }
+    setState(() => _cadastrando = true);
+    try {
+      final resultado = await AuthService.cadastrar(
+        nome: _nomeController.text.trim(),
+        telefone: Celular.somenteDigitos(_telefoneController.text),
+        email: _emailController.text.trim(),
+        senha: _senhaController.text,
+      );
+      if (!mounted) return;
+      final mensagens = ScaffoldMessenger.of(context);
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (context) => const EntradaScreen()),
+        (_) => false,
+      );
+      if (resultado == ResultadoCadastro.perfilPendente) {
+        mensagens.showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Conta criada. Abra Meu Perfil para concluir seus dados.',
+            ),
+          ),
+        );
+      }
+    } on FirebaseAuthException catch (erro) {
+      if (mounted) {
+        final mensagem = switch (erro.code) {
+          'email-already-in-use' => 'Este e-mail já possui uma conta.',
+          'invalid-email' => 'Informe um e-mail válido.',
+          'weak-password' => 'Escolha uma senha mais forte.',
+          'network-request-failed' => 'Sem conexão. Tente novamente.',
+          _ => 'Não foi possível criar a conta agora.',
+        };
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(mensagem)));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Não foi possível criar a conta agora.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _cadastrando = false);
     }
   }
 
@@ -83,12 +137,7 @@ class _CadastroScreenState extends State<CadastroScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-
-                const Icon(
-                  Icons.person_add_alt_1,
-                  size: 70,
-                  color: _dourado,
-                ),
+                const Icon(Icons.person_add_alt_1, size: 70, color: _dourado),
 
                 const SizedBox(height: 16),
 
@@ -112,8 +161,7 @@ class _CadastroScreenState extends State<CadastroScreen> {
                     Icons.person_outline,
                   ),
                   validator: (valor) {
-                    if (valor == null ||
-                        valor.trim().length < 3) {
+                    if (valor == null || valor.trim().length < 3) {
                       return 'Informe seu nome completo';
                     }
 
@@ -124,27 +172,21 @@ class _CadastroScreenState extends State<CadastroScreen> {
                 const SizedBox(height: 20),
 
                 // TELEFONE
-                const Text('Telefone'),
+                const Text('Celular com DDD'),
                 const SizedBox(height: 8),
 
                 TextFormField(
                   controller: _telefoneController,
                   keyboardType: TextInputType.phone,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.digitsOnly,
+                    LengthLimitingTextInputFormatter(11),
+                  ],
                   decoration: _decoracao(
-                    '(27) 99999-9999',
+                    '27999999999 (11 dígitos)',
                     Icons.phone_outlined,
                   ),
-                  validator: (valor) {
-                    final numeros = (valor ?? '')
-                        .replaceAll(RegExp(r'\D'), '');
-
-                    if (numeros.length != 10 &&
-                        numeros.length != 11) {
-                      return 'Informe um telefone com DDD';
-                    }
-
-                    return null;
-                  },
+                  validator: Celular.validar,
                 ),
 
                 const SizedBox(height: 20),
@@ -161,8 +203,7 @@ class _CadastroScreenState extends State<CadastroScreen> {
                     Icons.email_outlined,
                   ),
                   validator: (valor) {
-                    if (valor == null ||
-                        valor.trim().isEmpty) {
+                    if (valor == null || valor.trim().isEmpty) {
                       return 'Informe seu e-mail';
                     }
 
@@ -192,9 +233,7 @@ class _CadastroScreenState extends State<CadastroScreen> {
                     Icons.lock_outline,
                     suffixIcon: IconButton(
                       icon: Icon(
-                        _mostrarSenha
-                            ? Icons.visibility_off
-                            : Icons.visibility,
+                        _mostrarSenha ? Icons.visibility_off : Icons.visibility,
                       ),
                       onPressed: () {
                         setState(() {
@@ -232,8 +271,7 @@ class _CadastroScreenState extends State<CadastroScreen> {
                       ),
                       onPressed: () {
                         setState(() {
-                          _mostrarConfirmacao =
-                          !_mostrarConfirmacao;
+                          _mostrarConfirmacao = !_mostrarConfirmacao;
                         });
                       },
                     ),
@@ -251,13 +289,11 @@ class _CadastroScreenState extends State<CadastroScreen> {
 
                 // BOTÃO CADASTRAR
                 ElevatedButton(
-                  onPressed: _cadastrar,
+                  onPressed: _cadastrando ? null : _cadastrar,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: _dourado,
                     foregroundColor: const Color(0xFF171717),
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 16,
-                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
                   ),
                   child: const Text('CRIAR CONTA'),
                 ),
@@ -271,7 +307,6 @@ class _CadastroScreenState extends State<CadastroScreen> {
                   },
                   child: const Text('Já tenho conta'),
                 ),
-
               ],
             ),
           ),

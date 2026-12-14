@@ -1,7 +1,8 @@
-
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../service/auth_service.dart';
 import 'cadastro_screen.dart';
-import 'home_screen.dart';
+import 'entrada_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -11,7 +12,6 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-
   // Chave utilizada para validar o formulário.
   final _formKey = GlobalKey<FormState>();
 
@@ -20,18 +20,96 @@ class _LoginScreenState extends State<LoginScreen> {
   final _senhaController = TextEditingController();
 
   bool _mostrarSenha = false;
-
-
+  bool _entrando = false;
+  bool _recuperandoSenha = false;
 
   // Método executado ao pressionar Entrar.
-  void _entrar() {
-    if (_formKey.currentState!.validate()) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => const HomeScreen(),
+  Future<void> _entrar() async {
+    if (!_formKey.currentState!.validate()) return;
+    if (AuthService.configurado) {
+      setState(() => _entrando = true);
+      try {
+        await AuthService.entrar(
+          _emailController.text.trim(),
+          _senhaController.text,
+        );
+      } on FirebaseAuthException catch (erro) {
+        if (mounted) {
+          final mensagem = switch (erro.code) {
+            'invalid-email' ||
+            'invalid-credential' ||
+            'user-not-found' ||
+            'wrong-password' => 'E-mail ou senha inválidos.',
+            'network-request-failed' => 'Sem conexão. Tente novamente.',
+            'too-many-requests' =>
+              'Muitas tentativas. Aguarde e tente novamente.',
+            _ => 'Não foi possível entrar agora.',
+          };
+          setState(() => _entrando = false);
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(mensagem)));
+        }
+        return;
+      } catch (_) {
+        if (mounted) {
+          setState(() => _entrando = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Não foi possível entrar agora.')),
+          );
+        }
+        return;
+      }
+      if (mounted) setState(() => _entrando = false);
+    }
+    if (!mounted) return;
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (context) => const EntradaScreen()),
+    );
+  }
+
+  Future<void> _recuperarSenha() async {
+    if (_recuperandoSenha || _entrando) return;
+    if (!AuthService.configurado) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Recuperação disponível no aplicativo Android com Firebase.',
+          ),
         ),
       );
+      return;
+    }
+    final email = _emailController.text.trim();
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Informe um e-mail válido para recuperar a senha.'),
+        ),
+      );
+      return;
+    }
+    setState(() => _recuperandoSenha = true);
+    try {
+      await AuthService.recuperarSenha(email);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Se o e-mail estiver cadastrado, você receberá as instruções.',
+          ),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Não foi possível solicitar a recuperação agora.'),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _recuperandoSenha = false);
     }
   }
 
@@ -57,22 +135,18 @@ class _LoginScreenState extends State<LoginScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-
-                  const Icon(
-                    Icons.content_cut,
-                    size: 70,
-                    color: Color(0xFFD9AB62),
+                  Image.asset(
+                    'assets/images/logo_jesse_barbearia.png',
+                    height: 210,
+                    fit: BoxFit.contain,
                   ),
 
                   const SizedBox(height: 20),
 
                   const Text(
-                    'BARBER SHOP',
+                    'JESSÉ BARBEARIA',
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
                   ),
 
                   const SizedBox(height: 10),
@@ -81,6 +155,14 @@ class _LoginScreenState extends State<LoginScreen> {
                     'Seu estilo começa aqui.',
                     textAlign: TextAlign.center,
                   ),
+                  if (!AuthService.configurado) ...[
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Modo demonstração: o acesso ainda não valida uma conta.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white70, fontSize: 12),
+                    ),
+                  ],
 
                   const SizedBox(height: 40),
 
@@ -172,16 +254,10 @@ class _LoginScreenState extends State<LoginScreen> {
                   Align(
                     alignment: Alignment.centerRight,
                     child: TextButton(
-                      onPressed: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              'Recuperação de senha será implementada.',
-                            ),
-                          ),
-                        );
-                      },
-                      child: const Text('Esqueceu a senha?'),
+                      onPressed: _recuperandoSenha ? null : _recuperarSenha,
+                      child: Text(
+                        _recuperandoSenha ? 'Enviando...' : 'Esqueceu a senha?',
+                      ),
                     ),
                   ),
 
@@ -189,16 +265,12 @@ class _LoginScreenState extends State<LoginScreen> {
 
                   // BOTÃO ENTRAR
                   ElevatedButton(
-                    onPressed: _entrar,
-
-
+                    onPressed: _entrando || _recuperandoSenha ? null : _entrar,
 
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFFD9AB62),
                       foregroundColor: const Color(0xFF171717),
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 16,
-                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 16),
                     ),
 
                     child: const Text('ENTRAR'),
@@ -212,22 +284,28 @@ class _LoginScreenState extends State<LoginScreen> {
                     children: [
                       const Text('Não tem uma conta?'),
 
-
                       TextButton(
-                        onPressed: () {
-                          Navigator.push(
-                            context,
+                        onPressed: () async {
+                          final confirmar = await Navigator.push<bool>(
+                            this.context,
                             MaterialPageRoute(
                               builder: (context) => const CadastroScreen(),
                             ),
                           );
+                          if (mounted && confirmar == true) {
+                            ScaffoldMessenger.of(this.context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Confira seu e-mail para confirmar o cadastro.',
+                                ),
+                              ),
+                            );
+                          }
                         },
                         child: const Text('Cadastre-se'),
                       ),
-
                     ],
                   ),
-
                 ],
               ),
             ),
