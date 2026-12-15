@@ -43,11 +43,17 @@ class AdminService {
     final perfis = <String, Map<String, dynamic>>{};
     await Future.wait(
       ids.map((id) async {
-        final perfil = await banco
-            .collection('perfis')
-            .doc(id)
-            .get(const GetOptions(source: Source.server));
-        if (perfil.data() != null) perfis[id] = perfil.data()!;
+        try {
+          final perfil = await banco
+              .collection('perfis')
+              .doc(id)
+              .get(const GetOptions(source: Source.server));
+          if (perfil.data() != null) perfis[id] = perfil.data()!;
+        } on FirebaseException catch (erro) {
+          // As reservas ainda podem ser gerenciadas se a leitura de perfis
+          // estiver bloqueada pelas regras publicadas no Firebase.
+          if (erro.code != 'permission-denied') rethrow;
+        }
       }),
     );
     final lista = retrato.docs
@@ -164,10 +170,16 @@ class ReservaAdmin {
       HorarioBarbearia.horario((dados['fim'] as Timestamp).toDate());
   String get barbeiroId => dados['barbeiroId'] as String? ?? '';
   String get status => dados['status'] as String? ?? '';
-  String get cliente =>
-      perfil['nome'] as String? ??
-      perfil['email'] as String? ??
-      'Cliente sem perfil';
+  String get cliente {
+    final identificado =
+        perfil['nome'] as String? ?? perfil['email'] as String?;
+    if (identificado != null && identificado.isNotEmpty) return identificado;
+    final id = dados['clienteId'] as String? ?? '';
+    return id.isEmpty
+        ? 'Cliente sem perfil'
+        : 'Cliente ${id.substring(0, id.length < 8 ? id.length : 8)}';
+  }
+
   String get telefone => perfil['telefone'] as String? ?? '';
   List<String> get servicoIds =>
       (dados['servicoIds'] as List<dynamic>? ?? const [])

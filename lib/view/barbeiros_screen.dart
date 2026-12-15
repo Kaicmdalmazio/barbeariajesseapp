@@ -76,7 +76,7 @@ class _BarbeirosScreenState extends State<BarbeirosScreen> {
     if (reservaId == null) {
       _avisar(
         context,
-        'Você poderá avaliar ${barbeiro.nome} após um atendimento concluído.',
+        'Para avaliar ${barbeiro.nome}, o atendimento precisa ter terminado e estar marcado como concluído pelo administrador.',
       );
       return;
     }

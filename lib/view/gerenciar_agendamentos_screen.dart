@@ -23,8 +23,14 @@ class _GerenciarAgendamentosScreenState
   bool _alterando = false;
 
   Future<List<ReservaAdmin>> _carregar() async {
-    final catalogo = await CatalogoService.buscar();
-    CatalogoService.aplicar(catalogo);
+    try {
+      final catalogo = await CatalogoService.buscar().timeout(
+        const Duration(seconds: 6),
+      );
+      CatalogoService.aplicar(catalogo);
+    } catch (_) {
+      // A lista de reservas continua útil com o último catálogo disponível.
+    }
     return AdminService.listarReservas();
   }
 
@@ -203,6 +209,13 @@ class _GerenciarAgendamentosScreenState
               onChanged: (valor) => setState(() => _status = valor),
             ),
             const SizedBox(height: 16),
+            if (estado.data!.any((item) => item.perfil.isEmpty))
+              const Padding(
+                padding: EdgeInsets.only(bottom: 12),
+                child: Text(
+                  'Os dados de alguns clientes não estão disponíveis. As reservas continuam visíveis.',
+                ),
+              ),
             if (lista.isEmpty)
               const Center(
                 child: Padding(
