@@ -1,4 +1,4 @@
-# barbeshop
+# Jessé Barbearia
 
 A new Flutter project.
 
